@@ -26,7 +26,13 @@ The projects are linked to `billing_account`. The organization's org policies st
 
 ### Automation project
 
-`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account` and has no APIs enabled.
+`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM API.
+
+Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`. They have no roles.
+
+| Project | Read-write account | Read-only account |
+| --- | --- | --- |
+| `<prefix>-dev-web-0` | `dev-web-0-rw` | `dev-web-0-ro` |
 
 ### Shared VPC
 
