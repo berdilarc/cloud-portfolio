@@ -83,6 +83,17 @@ Hierarchical policies are [evaluated](https://docs.cloud.google.com/firewall/doc
 
 `ingress-default-deny` blocks what the [implied deny ingress rule](https://docs.cloud.google.com/firewall/docs/firewalls#default_firewall_rules) already blocks, but it can be logged and the implied rule can't. [Firewall Rules Logging](https://docs.cloud.google.com/firewall/docs/firewall-policy-rules-logging-overview) writes to the host project's logs; the deny rule logs without metadata fields. Egress is open through the implied allow egress rule.
 
+### Output file
+
+The stage writes `tfvars/2-networking.auto.tfvars.json` to the `outputs` bucket, for the stages that use its networks:
+
+| Variable | Contents |
+| --- | --- |
+| `host_project_ids` | Project ID of each host project, keyed by `hub`, `dev`, and `prod` |
+| `subnet_ids` | Subnet IDs, as `projects/<project>/regions/<region>/subnetworks/<name>`, keyed by `hub`, `dev`, and `prod`, then by `<region>/<name>` |
+
+`0-org-setup` gives the stage's accounts access to this object only, so the stage can't change another stage's files.
+
 ## Prerequisites
 
 - Terraform 1.17.0 or later.
@@ -95,15 +106,15 @@ Hierarchical policies are [evaluated](https://docs.cloud.google.com/firewall/doc
 
 `prefix` and `billing_account` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration).
 
-`folder_ids` and `tag_values` come from the `0-org-setup` tfvars file. The file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
+`folder_ids`, `storage_buckets`, and `tag_values` come from the `0-org-setup` tfvars file. The file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
 ## Running
 
-The state is in the `2-networking` managed folder of the `stage-state` bucket. To plan as `iac-networking-ro`, download its providers file and the `0-org-setup` tfvars file. Only the `0-org-setup` accounts and the CI/CD accounts can read the `outputs` bucket, so download them as `iac-org-ro`:
+The state is in the `2-networking` managed folder of the `stage-state` bucket. To plan as `iac-networking-ro`, download its providers file and the `0-org-setup` tfvars file. Only the `0-org-setup` accounts and the CI/CD accounts can read these files, so download them as `iac-org-ro`:
 
 ```sh
-gcloud storage cp gs://<prefix>-prod-iac-core-0-outputs/providers/2-networking-ro-providers.tf . --impersonate-service-account iac-org-ro@<prefix>-prod-iac-core-0.iam.gserviceaccount.com
-gcloud storage cp gs://<prefix>-prod-iac-core-0-outputs/tfvars/0-org-setup.auto.tfvars.json . --impersonate-service-account iac-org-ro@<prefix>-prod-iac-core-0.iam.gserviceaccount.com
+gcloud storage cp gs://$TF_VAR_prefix-prod-iac-core-0-outputs/providers/2-networking-ro-providers.tf . --impersonate-service-account iac-org-ro@$TF_VAR_prefix-prod-iac-core-0.iam.gserviceaccount.com
+gcloud storage cp gs://$TF_VAR_prefix-prod-iac-core-0-outputs/tfvars/0-org-setup.auto.tfvars.json . --impersonate-service-account iac-org-ro@$TF_VAR_prefix-prod-iac-core-0.iam.gserviceaccount.com
 terraform init
 terraform plan -lock=false
 ```
