@@ -1,0 +1,11 @@
+locals {
+  projects = {
+    dev-web = {
+      folder          = "platform/dev"
+      project_id      = "${var.prefix}-dev-web-0"
+      shared_vpc_host = "dev"
+      services        = ["compute.googleapis.com"]
+      subnets         = ["us-east1/dev-default"]
+    }
+  }
+}
