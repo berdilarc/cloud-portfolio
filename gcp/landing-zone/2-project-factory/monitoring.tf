@@ -14,3 +14,12 @@ resource "google_project_service" "monitoring" {
   service            = "monitoring.googleapis.com"
   disable_on_destroy = false
 }
+
+resource "google_monitoring_monitored_project" "workload" {
+  for_each = local.projects
+
+  metrics_scope = google_project.monitoring.project_id
+  name          = google_project.workload[each.key].project_id
+
+  depends_on = [google_project_service.monitoring]
+}

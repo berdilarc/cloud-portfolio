@@ -38,7 +38,7 @@ The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role 
 
 ### Monitoring project
 
-`<prefix>-dev-monitoring-0`, in Teams/Platform/Development, is the scoping project for the metrics scope of the development workload projects. A scoping project stores the alerting policies, uptime checks, and dashboards that use the scope. This one holds no resources of its own, so it stores no metrics of its own, and charts and alerts there don't need filters to exclude it. The project is linked to `billing_account`, and Terraform enables its Cloud Monitoring API. See [Metrics scopes overview](https://docs.cloud.google.com/monitoring/settings).
+`<prefix>-dev-monitoring-0`, in Teams/Platform/Development, is the scoping project for the metrics scope of the development workload projects. A scoping project stores the alerting policies, uptime checks, and dashboards that use the scope. This one holds no resources of its own, so it stores no metrics of its own, and charts and alerts there don't need filters to exclude it. The project is linked to `billing_account`, and Terraform enables its Cloud Monitoring API. Each workload project is added to its metrics scope. The metrics stay in the workload projects, and adding a project changes neither where its metrics are stored nor which project is charged for them. See [Metrics scopes overview](https://docs.cloud.google.com/monitoring/settings) and [Google Cloud Observability pricing](https://cloud.google.com/products/observability/pricing).
 
 ### Shared VPC
 
