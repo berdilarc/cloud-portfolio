@@ -34,6 +34,6 @@ jobs:
       stage: 2-project-factory
       working_directory: gcp/landing-zone/2-project-factory
       service_account_prefix: iac-pf
-      tfvars_files: 0-org-setup
+      tfvars_files: 0-org-setup 2-networking
     secrets:
       domain: ${{ secrets.GCP_DOMAIN }}
