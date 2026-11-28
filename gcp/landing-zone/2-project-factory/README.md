@@ -26,13 +26,15 @@ The projects are linked to `billing_account`. The organization's org policies st
 
 ### Automation project
 
-`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM API.
+`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM and Cloud Storage APIs.
 
-Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`. They have no roles.
+Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`. They have no roles. Each workload project also gets a state bucket there, named after the automation project and the workload project. It is versioned and keeps up to five noncurrent versions of each object for 30 days, like the stage buckets of `0-org-setup`.
 
-| Project | Read-write account | Read-only account |
-| --- | --- | --- |
-| `<prefix>-dev-web-0` | `dev-web-0-rw` | `dev-web-0-ro` |
+| Project | Read-write account | Read-only account | State bucket |
+| --- | --- | --- | --- |
+| `<prefix>-dev-web-0` | `dev-web-0-rw` | `dev-web-0-ro` | `<prefix>-prod-teams-iac-0-dev-web-0-state` |
+
+The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role of `0-org-setup` on the automation project. Viewer, which it holds on Teams, can't read bucket IAM policies. See [Basic roles](https://docs.cloud.google.com/storage/docs/access-control/iam-roles#basic-roles-modifiable).
 
 ### Shared VPC
 
@@ -47,9 +49,9 @@ Each project is attached as a service project to one host project of [`2-network
 
 ## Configuration
 
-`prefix` and `billing_account` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration).
+`prefix` and `billing_account` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` is set in `terraform.tfvars`.
 
-`folder_ids` comes from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
+`custom_roles`, `folder_ids`, and `service_accounts` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
 ## Running
 
