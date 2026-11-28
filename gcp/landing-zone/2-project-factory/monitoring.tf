@@ -1,0 +1,16 @@
+locals {
+  monitoring_project_id = "${var.prefix}-dev-monitoring-0"
+}
+
+resource "google_project" "monitoring" {
+  name            = local.monitoring_project_id
+  project_id      = local.monitoring_project_id
+  folder_id       = google_folder.team_environment["platform/dev"].name
+  billing_account = var.billing_account
+}
+
+resource "google_project_service" "monitoring" {
+  project            = google_project.monitoring.project_id
+  service            = "monitoring.googleapis.com"
+  disable_on_destroy = false
+}
