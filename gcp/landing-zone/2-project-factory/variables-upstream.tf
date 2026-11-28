@@ -12,3 +12,13 @@ variable "subnet_ids" {
   type        = map(map(string))
   description = "Subnet IDs, as projects/<project>/regions/<region>/subnetworks/<name>, keyed by VPC and then by <region>/<name>, such as dev and us-east1/dev-default. Set by the 2-networking tfvars file."
 }
+
+variable "custom_roles" {
+  type        = map(string)
+  description = "Custom role names, as organizations/<org_id>/roles/<role_id>, keyed by purpose, such as storage_viewer. Set by the 0-org-setup tfvars file."
+}
+
+variable "service_accounts" {
+  type        = map(string)
+  description = "Stage service account emails, keyed by account ID, such as iac-pf-ro. Set by the 0-org-setup tfvars file."
+}

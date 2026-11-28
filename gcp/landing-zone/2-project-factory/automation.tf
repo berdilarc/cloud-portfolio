@@ -3,7 +3,12 @@ locals {
 
   automation_project_services = toset([
     "iam.googleapis.com",
+    "storage.googleapis.com",
   ])
+
+  automation_names = {
+    for key, project in local.projects : key => trimprefix(project.project_id, "${var.prefix}-")
+  }
 
   automation_modes = {
     rw = {
@@ -20,7 +25,7 @@ locals {
     for sa in flatten([
       for key, project in local.projects : [
         for mode, mode_config in local.automation_modes : {
-          id           = "${trimprefix(project.project_id, "${var.prefix}-")}-${mode}"
+          id           = "${local.automation_names[key]}-${mode}"
           display_name = "IaC ${key} (${mode_config.access})"
           description  = "Runs terraform ${mode_config.command} for the ${project.project_id} project."
         }
@@ -44,6 +49,12 @@ resource "google_project_service" "automation" {
   disable_on_destroy = false
 }
 
+resource "google_project_iam_member" "automation_storage_viewer" {
+  project = google_project.automation.project_id
+  role    = var.custom_roles["storage_viewer"]
+  member  = "serviceAccount:${var.service_accounts["iac-pf-ro"]}"
+}
+
 resource "google_service_account" "automation" {
   for_each = local.automation_service_accounts
 
@@ -51,6 +62,33 @@ resource "google_service_account" "automation" {
   account_id   = each.key
   display_name = each.value.display_name
   description  = each.value.description
+
+  depends_on = [google_project_service.automation]
+}
+
+resource "google_storage_bucket" "state" {
+  for_each = local.projects
+
+  name                        = "${google_project.automation.project_id}-${local.automation_names[each.key]}-state"
+  project                     = google_project.automation.project_id
+  location                    = var.region
+  storage_class               = "STANDARD"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+
+  versioning {
+    enabled = true
+  }
+
+  lifecycle_rule {
+    condition {
+      num_newer_versions         = 5
+      days_since_noncurrent_time = 30
+    }
+    action {
+      type = "Delete"
+    }
+  }
 
   depends_on = [google_project_service.automation]
 }

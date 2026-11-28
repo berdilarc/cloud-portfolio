@@ -12,3 +12,8 @@ variable "billing_account" {
   type        = string
   description = "ID of the billing account linked to every project, as XXXXXX-XXXXXX-XXXXXX."
 }
+
+variable "region" {
+  type        = string
+  description = "Region for regional resources, such as the state buckets."
+}
