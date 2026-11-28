@@ -1,6 +1,6 @@
 # 2-project-factory
 
-The project factory stage. It manages the team folders under the Teams folder and the workload projects in them.
+The project factory stage. It manages the team folders under the Teams folder, the workload projects in them, and the automation and monitoring projects that serve them.
 
 ## What it manages
 
@@ -22,13 +22,21 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 | --- | --- | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-The projects are linked to `billing_account`. The organization's org policies stop the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's Shared VPC attachment and subnet grants, its automation accounts and state bucket, and its membership in the metrics scope.
+
+The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCreation` organization policy of `0-org-setup` stops the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled.
+
+### Shared VPC
+
+Each workload project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) gets Compute Network User, which managed instance groups need to create VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
 
 ### Automation project
 
 `<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM and Cloud Storage APIs.
 
-Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`. Each workload project also gets a state bucket there, named after the automation project and the workload project. It is versioned and keeps up to five noncurrent versions of each object for 30 days, like the stage buckets of `0-org-setup`. On its state bucket, the read-write account gets Storage Object User (`roles/storage.objectUser`), which can also delete the state lock, and the read-only account gets Storage Object Viewer (`roles/storage.objectViewer`). See [IAM roles for Cloud Storage](https://docs.cloud.google.com/storage/docs/access-control/iam-roles).
+Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`.
+
+Each workload project also gets a state bucket there, named after the automation project and the workload project. It is versioned and keeps up to five noncurrent versions of each object for 30 days, like the stage buckets of `0-org-setup`. On its state bucket, the read-write account gets Storage Object User (`roles/storage.objectUser`), which can also delete the state lock, and the read-only account gets Storage Object Viewer (`roles/storage.objectViewer`). See [IAM roles for Cloud Storage](https://docs.cloud.google.com/storage/docs/access-control/iam-roles).
 
 | Project | Read-write account | Read-only account | State bucket |
 | --- | --- | --- | --- |
@@ -38,11 +46,7 @@ The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role 
 
 ### Monitoring project
 
-`<prefix>-dev-monitoring-0`, in Teams/Platform/Development, is the scoping project for the metrics scope of the development workload projects. A scoping project stores the alerting policies, uptime checks, and dashboards that use the scope. This one holds no resources of its own, so it stores no metrics of its own, and charts and alerts there don't need filters to exclude it. The project is linked to `billing_account`, and Terraform enables its Cloud Monitoring API. Each workload project is added to its metrics scope. The metrics stay in the workload projects, and adding a project changes neither where its metrics are stored nor which project is charged for them. See [Metrics scopes overview](https://docs.cloud.google.com/monitoring/settings) and [Google Cloud Observability pricing](https://cloud.google.com/products/observability/pricing).
-
-### Shared VPC
-
-Each project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) gets Compute Network User, which managed instance groups need to create VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
+`<prefix>-dev-monitoring-0`, in Teams/Platform/Development, is the scoping project for the metrics scope of the development workload projects. A scoping project stores the alerting policies, uptime checks, and dashboards that use the scope. It holds no other resources, so it stores no metrics itself, and charts and alerts there don't need filters to exclude it. The project is linked to `billing_account`, and Terraform enables its Cloud Monitoring API. Each workload project is added to its metrics scope. The metrics stay in the workload projects, and adding a project changes neither where its metrics are stored nor which project is charged for them. See [Metrics scopes overview](https://docs.cloud.google.com/monitoring/settings) and [Google Cloud Observability pricing](https://cloud.google.com/products/observability/pricing).
 
 ## Prerequisites
 
