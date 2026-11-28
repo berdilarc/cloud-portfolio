@@ -24,6 +24,10 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 
 The projects are linked to `billing_account`. The organization's org policies stop the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled.
 
+### Automation project
+
+`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account` and has no APIs enabled.
+
 ### Shared VPC
 
 Each project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) gets Compute Network User, which managed instance groups need to create VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
