@@ -28,7 +28,7 @@ The projects are linked to `billing_account`. The organization's org policies st
 
 `<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM and Cloud Storage APIs.
 
-Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`. They have no roles. Each workload project also gets a state bucket there, named after the automation project and the workload project. It is versioned and keeps up to five noncurrent versions of each object for 30 days, like the stage buckets of `0-org-setup`.
+Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`. Each workload project also gets a state bucket there, named after the automation project and the workload project. It is versioned and keeps up to five noncurrent versions of each object for 30 days, like the stage buckets of `0-org-setup`. On its state bucket, the read-write account gets Storage Object User (`roles/storage.objectUser`), which can also delete the state lock, and the read-only account gets Storage Object Viewer (`roles/storage.objectViewer`). See [IAM roles for Cloud Storage](https://docs.cloud.google.com/storage/docs/access-control/iam-roles).
 
 | Project | Read-write account | Read-only account | State bucket |
 | --- | --- | --- | --- |

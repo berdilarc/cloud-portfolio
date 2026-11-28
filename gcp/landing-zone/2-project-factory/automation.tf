@@ -12,12 +12,14 @@ locals {
 
   automation_modes = {
     rw = {
-      access  = "read-write"
-      command = "apply"
+      access      = "read-write"
+      command     = "apply"
+      object_role = "roles/storage.objectUser"
     }
     ro = {
-      access  = "read-only"
-      command = "plan"
+      access      = "read-only"
+      command     = "plan"
+      object_role = "roles/storage.objectViewer"
     }
   }
 
@@ -26,6 +28,8 @@ locals {
       for key, project in local.projects : [
         for mode, mode_config in local.automation_modes : {
           id           = "${local.automation_names[key]}-${mode}"
+          project      = key
+          mode         = mode
           display_name = "IaC ${key} (${mode_config.access})"
           description  = "Runs terraform ${mode_config.command} for the ${project.project_id} project."
         }
@@ -91,4 +95,12 @@ resource "google_storage_bucket" "state" {
   }
 
   depends_on = [google_project_service.automation]
+}
+
+resource "google_storage_bucket_iam_member" "state" {
+  for_each = local.automation_service_accounts
+
+  bucket = google_storage_bucket.state[each.value.project].name
+  role   = local.automation_modes[each.value.mode].object_role
+  member = google_service_account.automation[each.key].member
 }
