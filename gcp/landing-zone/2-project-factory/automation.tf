@@ -28,13 +28,13 @@ locals {
       for key, project in local.projects : [
         for mode, roles in project.automation_roles : [
           for role in roles : {
-            project = key
-            mode    = mode
-            role    = role
+            project         = key
+            service_account = "${local.automation_names[key]}-${mode}"
+            role            = role
           }
         ]
       ]
-    ]) : "${binding.project} ${binding.mode} ${binding.role}" => binding
+    ]) : "${binding.service_account} ${binding.role}" => binding
   }
 
   automation_service_accounts = {
@@ -124,7 +124,7 @@ resource "google_project_iam_member" "automation" {
 
   project = google_project.workload[each.value.project].project_id
   role    = each.value.role
-  member  = google_service_account.automation["${local.automation_names[each.value.project]}-${each.value.mode}"].member
+  member  = google_service_account.automation[each.value.service_account].member
 }
 
 # Creating a VM or an instance group that runs as a service account
