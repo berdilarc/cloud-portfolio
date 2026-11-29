@@ -38,6 +38,30 @@ locals {
       ]
     ]) : "${binding.project} ${binding.group} ${binding.role}" => binding
   }
+
+  project_service_accounts = {
+    for account in flatten([
+      for key, project in local.projects : [
+        for name, service_account in project.service_accounts : {
+          project = key
+          name    = name
+        }
+      ]
+    ]) : "${account.project} ${account.name}" => account
+  }
+
+  service_account_group_users = {
+    for user in flatten([
+      for key, project in local.projects : [
+        for name, service_account in project.service_accounts : [
+          for group in service_account.user_groups : {
+            service_account = "${key} ${name}"
+            group           = group
+          }
+        ]
+      ]
+    ]) : "${user.service_account} ${user.group}" => user
+  }
 }
 
 resource "google_project" "workload" {
@@ -63,6 +87,27 @@ resource "google_project_iam_member" "group" {
   project = google_project.workload[each.value.project].project_id
   role    = each.value.role
   member  = local.group_members[each.value.group]
+}
+
+resource "google_service_account" "workload" {
+  for_each = local.project_service_accounts
+
+  project      = google_project.workload[each.value.project].project_id
+  account_id   = each.value.name
+  display_name = "Workload ${each.value.name}"
+  description  = "Workload service account of the ${local.projects[each.value.project].project_id} project."
+
+  depends_on = [google_project_service.workload]
+}
+
+# OS Login requires Service Account User on the service account that a VM
+# runs as.
+resource "google_service_account_iam_member" "group" {
+  for_each = local.service_account_group_users
+
+  service_account_id = google_service_account.workload[each.value.service_account].name
+  role               = "roles/iam.serviceAccountUser"
+  member             = local.group_members[each.value.group]
 }
 
 resource "google_compute_shared_vpc_service_project" "workload" {
