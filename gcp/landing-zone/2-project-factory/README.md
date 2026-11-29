@@ -20,9 +20,15 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 
 | Project | Folder | APIs | Shared VPC host | Subnets | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
+| `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's Shared VPC attachment and subnet grants, its group roles, its automation accounts and state bucket, and its membership in the metrics scope.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its group roles, its automation accounts and state bucket, and its membership in the metrics scope.
+
+Each key of a project's `service_accounts` is a workload account: a service account in the project that its workloads, such as VMs, run as. Each workload gets its own account. The stage creates the accounts with no roles on any resource; the workload's own Terraform grants the roles it needs.
+
+| Project | Workload account | Used by |
+| --- | --- | --- |
+| `<prefix>-dev-web-0` | `web-vm` | Web tier VMs |
 
 The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCreation` organization policy of `0-org-setup` stops the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled.
 
@@ -32,13 +38,14 @@ Each workload project is attached as a service project to one host project of [`
 
 ### Group roles
 
-People get roles on the workload projects only through the Cloud Identity groups in `groups`. The stage binds the groups but doesn't create them. Each project's `group_roles` in `local.projects` lists the roles of each group on that project.
+People get roles on the workload projects only through the Cloud Identity groups in `groups`. The stage binds the groups but doesn't create them. Each project's `group_roles` in `local.projects` lists the roles of each group on that project, and the `user_groups` of each of its `service_accounts` lists the groups that get Service Account User on that workload account. The role is granted on the account itself, not on the project, where it would cover every service account in it.
 
-| Group | Project | Roles |
+| Group | Resource | Roles |
 | --- | --- | --- |
 | `developers` | `<prefix>-dev-web-0` | Compute OS Login (`roles/compute.osLogin`), IAP-secured Tunnel User (`roles/iap.tunnelResourceAccessor`) |
+| `developers` | `web-vm@<prefix>-dev-web-0.iam.gserviceaccount.com` | Service Account User (`roles/iam.serviceAccountUser`) |
 
-With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
+With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. OS Login also requires Service Account User on the service account that a VM runs as. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
 
 ### Automation project
 
