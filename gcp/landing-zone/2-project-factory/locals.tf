@@ -6,6 +6,7 @@ locals {
       shared_vpc_host = "dev"
       services        = ["compute.googleapis.com", "iam.googleapis.com"]
       subnets         = ["us-east1/dev-default"]
+      tag_values      = ["firewall/http-server"]
 
       group_roles = {
         developers = [
