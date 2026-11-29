@@ -43,11 +43,20 @@ Organizations created on or after May 3, 2024 already enforce seven of these pol
 
 The organization has one [Secure Tag](https://docs.cloud.google.com/firewall/docs/tags-firewalls-overview) key for firewalls, `firewall`. Its purpose is `GCE_FIREWALL` and its scope is the organization (`organization=auto`), so its values apply to VMs in any VPC of the organization and can be used in hierarchical firewall policies, which accept no network-scoped tags. Neither setting can change after the key is created.
 
-| Tag value | Selects | Tag User | Tag Viewer |
-| --- | --- | --- | --- |
-| `firewall/http-server` | VMs that serve HTTP and HTTPS behind a load balancer | `iac-networking-rw` | `iac-networking-ro` |
+| Tag value | Selects |
+| --- | --- |
+| `firewall/http-server` | VMs that serve HTTP and HTTPS behind a load balancer |
 
-Tag User lets `2-networking` use the value in firewall rules. The roles are granted on the value itself: tag values inherit IAM from their key and the organization, not from folders, so the stage's roles on the Networking folder don't reach them.
+The later stages' accounts get these roles on the value:
+
+| Account | Role | Lets the stage |
+| --- | --- | --- |
+| `iac-networking-rw` | Tag User | Use the value in firewall rules |
+| `iac-networking-ro` | Tag Viewer | Read the value |
+| `iac-pf-rw` | Tag Value IAM Admin (custom) | Grant Tag User on the value to the workload projects whose VMs carry it |
+| `iac-pf-ro` | Tag Viewer with IAM (custom) | Read those grants |
+
+The roles are granted on the value itself: tag values inherit IAM from their key and the organization, not from folders, so the stages' folder roles don't reach them.
 
 ### Projects
 
@@ -139,6 +148,8 @@ The `2-project-factory` accounts get [FAST's project factory roles](https://gith
 | `iac-pf-ro` | Teams folder | Viewer, Folder Viewer, and Tag Viewer |
 | `iac-pf-ro` | Networking folder | Compute Viewer and Project IAM Viewer (custom) |
 
+The accounts' roles on the `firewall/http-server` tag value are in [Tags](#tags).
+
 The Project IAM Admin binding has a [condition on the roles it grants](https://docs.cloud.google.com/iam/docs/setting-limits-on-granting-roles): in the Networking folder's projects, `iac-pf-rw` can grant and revoke only Compute Network User, Composer Shared VPC Agent, Kubernetes Engine Host Service Agent User, and Serverless VPC Access User.
 
 The stage 0 service accounts get the roles below. They follow the roles that [FAST's stage 0](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/v60.0.0/fast/stages/0-org-setup/datasets/classic) grants on the organization, its projects, and the billing account, so the stage can manage a new type of resource without first granting itself a role.
@@ -154,7 +165,7 @@ The stage 0 service accounts get the roles below. They follow the roles that [FA
 | `iac-org-ro` | Billing account | Billing Account Viewer |
 | `iac-org-ro` | Organization | Cloud Asset Viewer, Essential Contacts Viewer, Folder Viewer, IAM Workforce Pool Viewer, Logs Viewer, Organization Admin Viewer (custom), Organization Policy Viewer, Organization Role Viewer, Service Usage Viewer, Tag Viewer, and Tag Viewer with IAM (custom) |
 
-The custom roles are defined on the organization, with the permissions of FAST's roles of the same name:
+The custom roles are defined on the organization:
 
 | Role ID | Title | Allows |
 | --- | --- | --- |
@@ -162,6 +173,7 @@ The custom roles are defined on the organization, with the permissions of FAST's
 | `projectIamViewer` | Project IAM Viewer | Reading projects with their IAM policies, and the policy bindings that apply to them |
 | `serviceProjectNetworkAdmin` | Service Project Network Admin | Attaching service projects to Shared VPC host projects, managing subnet IAM policies, peering with networks, and binding private DNS zones to networks |
 | `storageViewer` | Storage Viewer with IAM | Reading buckets, managed folders, and objects with their IAM policies, bucket tags, object insights, and multipart uploads |
+| `tagValueIamAdmin` | Tag Value IAM Admin | Reading tag values and managing their IAM policies, without changing or deleting the values |
 | `tagViewer` | Tag Viewer with IAM | Reading tag keys and tag values with their IAM policies, and tag holds |
 
 The accounts and principals that impersonate others get Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) on them:
