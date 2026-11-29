@@ -1,4 +1,8 @@
 locals {
+  group_members = {
+    for key, name in var.groups : key => "group:${name}@${var.domain}"
+  }
+
   project_services = {
     for pair in flatten([
       for key, project in local.projects : [
@@ -20,6 +24,20 @@ locals {
       ]
     ]) : "${pair.project} ${pair.subnet}" => pair
   }
+
+  project_group_bindings = {
+    for binding in flatten([
+      for key, project in local.projects : [
+        for group, roles in project.group_roles : [
+          for role in roles : {
+            project = key
+            group   = group
+            role    = role
+          }
+        ]
+      ]
+    ]) : "${binding.project} ${binding.group} ${binding.role}" => binding
+  }
 }
 
 resource "google_project" "workload" {
@@ -37,6 +55,14 @@ resource "google_project_service" "workload" {
   project            = google_project.workload[each.value.project].project_id
   service            = each.value.service
   disable_on_destroy = false
+}
+
+resource "google_project_iam_member" "group" {
+  for_each = local.project_group_bindings
+
+  project = google_project.workload[each.value.project].project_id
+  role    = each.value.role
+  member  = local.group_members[each.value.group]
 }
 
 resource "google_compute_shared_vpc_service_project" "workload" {

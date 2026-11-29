@@ -6,6 +6,13 @@ locals {
       shared_vpc_host = "dev"
       services        = ["compute.googleapis.com"]
       subnets         = ["us-east1/dev-default"]
+
+      group_roles = {
+        developers = [
+          "roles/compute.osLogin",
+          "roles/iap.tunnelResourceAccessor",
+        ]
+      }
     }
   }
 }

@@ -13,7 +13,19 @@ variable "billing_account" {
   description = "ID of the billing account linked to every project, as XXXXXX-XXXXXX-XXXXXX."
 }
 
+variable "domain" {
+  type        = string
+  description = "Domain of the organization and its Cloud Identity groups."
+}
+
 variable "region" {
   type        = string
   description = "Region for regional resources, such as the state buckets."
+}
+
+variable "groups" {
+  type = object({
+    developers = string
+  })
+  description = "Names of the Cloud Identity groups that get roles from this stage, without the domain: developers sign in to the workload projects' VMs."
 }
