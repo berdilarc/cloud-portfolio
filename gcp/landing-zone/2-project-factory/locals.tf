@@ -22,4 +22,15 @@ locals {
       }
     }
   }
+
+  project_tag_values = {
+    for pair in flatten([
+      for key, project in local.projects : [
+        for tag_value in project.tag_values : {
+          project   = key
+          tag_value = tag_value
+        }
+      ]
+    ]) : "${pair.project} ${pair.tag_value}" => pair
+  }
 }

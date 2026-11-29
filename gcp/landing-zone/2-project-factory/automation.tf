@@ -104,3 +104,13 @@ resource "google_storage_bucket_iam_member" "state" {
   role   = local.automation_modes[each.value.mode].object_role
   member = google_service_account.automation[each.key].member
 }
+
+# Managed instance groups bind tags to their VMs as the caller and then as
+# the Google APIs service agent.
+resource "google_tags_tag_value_iam_member" "automation" {
+  for_each = local.project_tag_values
+
+  tag_value = var.tag_values[each.value.tag_value]
+  role      = "roles/resourcemanager.tagUser"
+  member    = google_service_account.automation["${local.automation_names[each.value.project]}-rw"].member
+}
