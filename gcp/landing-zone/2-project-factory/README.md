@@ -22,13 +22,23 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 | --- | --- | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's Shared VPC attachment and subnet grants, its automation accounts and state bucket, and its membership in the metrics scope.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's Shared VPC attachment and subnet grants, its group roles, its automation accounts and state bucket, and its membership in the metrics scope.
 
 The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCreation` organization policy of `0-org-setup` stops the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled.
 
 ### Shared VPC
 
 Each workload project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) gets Compute Network User, which managed instance groups need to create VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
+
+### Group roles
+
+People get roles on the workload projects only through the Cloud Identity groups in `groups`. The stage binds the groups but doesn't create them. Each project's `group_roles` in `local.projects` lists the roles of each group on that project.
+
+| Group | Project | Roles |
+| --- | --- | --- |
+| `developers` | `<prefix>-dev-web-0` | Compute OS Login (`roles/compute.osLogin`), IAP-secured Tunnel User (`roles/iap.tunnelResourceAccessor`) |
+
+With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
 
 ### Automation project
 
@@ -53,11 +63,12 @@ The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role 
 - Terraform 1.17.0 or later.
 - [`0-org-setup`](../0-org-setup/) applied: it creates the Teams folder, the stage's service accounts and their roles, and the state managed folder.
 - [`2-networking`](../2-networking/) applied: it creates the host projects and their subnets.
+- The groups in `groups`, created by a super admin or a Groups Admin in the Admin console or with `gcloud identity groups create`. See [Create a group in your organization](https://knowledge.workspace.google.com/admin/groups/create-a-group-in-your-organization).
 - For plans: membership in the `iac_operators` group of `0-org-setup`.
 
 ## Configuration
 
-`prefix` and `billing_account` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` is set in `terraform.tfvars`.
+`prefix`, `billing_account`, and `domain` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` and `groups` are set in `terraform.tfvars`. `groups` holds the group names without the domain; the stage adds `@<domain>`.
 
 `custom_roles`, `folder_ids`, and `service_accounts` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
