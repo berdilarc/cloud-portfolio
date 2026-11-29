@@ -8,6 +8,16 @@ locals {
       subnets         = ["us-east1/dev-default"]
       tag_values      = ["firewall/http-server"]
 
+      automation_roles = {
+        rw = [
+          "roles/compute.instanceAdmin.v1",
+          "roles/compute.loadBalancerAdmin",
+        ]
+        ro = [
+          "roles/compute.viewer",
+        ]
+      }
+
       group_roles = {
         developers = [
           "roles/compute.osLogin",
@@ -21,6 +31,28 @@ locals {
         }
       }
     }
+  }
+
+  project_service_accounts = {
+    for account in flatten([
+      for key, project in local.projects : [
+        for name, service_account in project.service_accounts : {
+          project = key
+          name    = name
+        }
+      ]
+    ]) : "${account.project} ${account.name}" => account
+  }
+
+  project_subnets = {
+    for pair in flatten([
+      for key, project in local.projects : [
+        for subnet in project.subnets : {
+          project = key
+          subnet  = subnet
+        }
+      ]
+    ]) : "${pair.project} ${pair.subnet}" => pair
   }
 
   project_tag_values = {
