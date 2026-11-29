@@ -72,6 +72,16 @@ locals {
         "storage.objects.list",
       ]
     }
+    tag_value_iam_admin = {
+      role_id     = "tagValueIamAdmin"
+      title       = "Tag Value IAM Admin"
+      description = "Read tag values and manage their IAM policies, without changing or deleting the values."
+      permissions = [
+        "resourcemanager.tagValues.get",
+        "resourcemanager.tagValues.getIamPolicy",
+        "resourcemanager.tagValues.setIamPolicy",
+      ]
+    }
     tag_viewer = {
       role_id     = "tagViewer"
       title       = "Tag Viewer with IAM"

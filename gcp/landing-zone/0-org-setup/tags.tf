@@ -2,6 +2,8 @@ locals {
   firewall_tag_roles = {
     "iac-networking-rw" = "roles/resourcemanager.tagUser"
     "iac-networking-ro" = "roles/resourcemanager.tagViewer"
+    "iac-pf-rw"         = google_organization_iam_custom_role.stage["tag_value_iam_admin"].name
+    "iac-pf-ro"         = google_organization_iam_custom_role.stage["tag_viewer"].name
   }
 }
 
