@@ -22,3 +22,8 @@ variable "service_accounts" {
   type        = map(string)
   description = "Stage service account emails, keyed by account ID, such as iac-pf-ro. Set by the 0-org-setup tfvars file."
 }
+
+variable "tag_values" {
+  type        = map(string)
+  description = "Tag value resource names, as tagValues/<number>, keyed by key/value, such as firewall/http-server. Set by the 0-org-setup tfvars file."
+}

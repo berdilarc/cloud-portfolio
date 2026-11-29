@@ -22,7 +22,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 | --- | --- | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its group roles, its automation accounts and state bucket, and its membership in the metrics scope.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts and state bucket, and its membership in the metrics scope.
 
 Each key of a project's `service_accounts` is a workload account: a service account in the project that its workloads, such as VMs, run as. Each workload gets its own account. The stage creates the accounts with no roles on any resource; the workload's own Terraform grants the roles it needs.
 
@@ -35,6 +35,14 @@ The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCre
 ### Shared VPC
 
 Each workload project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) gets Compute Network User, which managed instance groups need to create VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
+
+### Tags
+
+Each project's `tag_values` in `local.projects` lists the Secure Tag values of [`0-org-setup`](../0-org-setup/#tags) that its VMs can carry. On each value, the project's read-write automation account and its Google APIs service agent get Tag User (`roles/resourcemanager.tagUser`). A managed instance group that tags its VMs needs the role for both: it checks the caller first and then the service agent, which creates the VMs. See [Create and manage tags](https://docs.cloud.google.com/resource-manager/docs/tags/tags-creating-and-managing).
+
+| Project | Tag values |
+| --- | --- |
+| `<prefix>-dev-web-0` | `firewall/http-server` |
 
 ### Group roles
 
@@ -77,7 +85,7 @@ The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role 
 
 `prefix`, `billing_account`, and `domain` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` and `groups` are set in `terraform.tfvars`. `groups` holds the group names without the domain; the stage adds `@<domain>`.
 
-`custom_roles`, `folder_ids`, and `service_accounts` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
+`custom_roles`, `folder_ids`, `service_accounts`, and `tag_values` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
 ## Running
 
