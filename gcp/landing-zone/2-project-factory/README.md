@@ -22,7 +22,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 | --- | --- | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts and state bucket, and its membership in the metrics scope.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, and its membership in the metrics scope.
 
 Each key of a project's `service_accounts` is a workload account: a service account in the project that its workloads, such as VMs, run as. Each workload gets its own account. The stage creates the accounts with no roles on any resource; the workload's own Terraform grants the roles it needs.
 
@@ -34,7 +34,7 @@ The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCre
 
 ### Shared VPC
 
-Each workload project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) gets Compute Network User, which managed instance groups need to create VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
+Each workload project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) and its read-write automation account get Compute Network User: managed instance groups create their VMs as the service agent, and the automation account creates instance templates and VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
 
 ### Tags
 
@@ -66,6 +66,15 @@ Each workload project also gets a state bucket there, named after the automation
 | Project | Read-write account | Read-only account | State bucket |
 | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | `dev-web-0-rw` | `dev-web-0-ro` | `<prefix>-prod-teams-iac-0-dev-web-0-state` |
+
+Each project's `automation_roles` in `local.projects` lists the roles of its two automation accounts on that project. The read-write account also gets Service Account User on each of the project's workload accounts, which it needs to create VMs and instance groups that run as them. See [Compute Engine IAM roles and permissions](https://docs.cloud.google.com/compute/docs/access/iam).
+
+| Project | Account | Roles |
+| --- | --- | --- |
+| `<prefix>-dev-web-0` | `dev-web-0-rw` | Compute Instance Admin (v1) (`roles/compute.instanceAdmin.v1`), Compute Load Balancer Admin (`roles/compute.loadBalancerAdmin`) |
+| `<prefix>-dev-web-0` | `dev-web-0-ro` | Compute Viewer (`roles/compute.viewer`) |
+
+Compute Instance Admin (v1) manages VMs, instance templates, instance groups, and autoscalers, but it can't create health checks; Compute Load Balancer Admin manages health checks and load balancers.
 
 The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role of `0-org-setup` on the automation project. Viewer, which it holds on Teams, can't read bucket IAM policies. See [Basic roles](https://docs.cloud.google.com/storage/docs/access-control/iam-roles#basic-roles-modifiable).
 

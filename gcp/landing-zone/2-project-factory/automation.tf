@@ -23,6 +23,20 @@ locals {
     }
   }
 
+  project_automation_bindings = {
+    for binding in flatten([
+      for key, project in local.projects : [
+        for mode, roles in project.automation_roles : [
+          for role in roles : {
+            project         = key
+            service_account = "${local.automation_names[key]}-${mode}"
+            role            = role
+          }
+        ]
+      ]
+    ]) : "${binding.service_account} ${binding.role}" => binding
+  }
+
   automation_service_accounts = {
     for sa in flatten([
       for key, project in local.projects : [
@@ -103,4 +117,40 @@ resource "google_storage_bucket_iam_member" "state" {
   bucket = google_storage_bucket.state[each.value.project].name
   role   = local.automation_modes[each.value.mode].object_role
   member = google_service_account.automation[each.key].member
+}
+
+resource "google_project_iam_member" "automation" {
+  for_each = local.project_automation_bindings
+
+  project = google_project.workload[each.value.project].project_id
+  role    = each.value.role
+  member  = google_service_account.automation[each.value.service_account].member
+}
+
+# Creating a VM or an instance group that runs as a service account
+# requires Service Account User on it.
+resource "google_service_account_iam_member" "automation" {
+  for_each = local.project_service_accounts
+
+  service_account_id = google_service_account.workload[each.key].name
+  role               = "roles/iam.serviceAccountUser"
+  member             = google_service_account.automation["${local.automation_names[each.value.project]}-rw"].member
+}
+
+resource "google_compute_subnetwork_iam_member" "automation" {
+  for_each = local.project_subnets
+
+  subnetwork = var.subnet_ids[local.projects[each.value.project].shared_vpc_host][each.value.subnet]
+  role       = "roles/compute.networkUser"
+  member     = google_service_account.automation["${local.automation_names[each.value.project]}-rw"].member
+}
+
+# Managed instance groups bind tags to their VMs as the caller and then as
+# the Google APIs service agent.
+resource "google_tags_tag_value_iam_member" "automation" {
+  for_each = local.project_tag_values
+
+  tag_value = var.tag_values[each.value.tag_value]
+  role      = "roles/resourcemanager.tagUser"
+  member    = google_service_account.automation["${local.automation_names[each.value.project]}-rw"].member
 }

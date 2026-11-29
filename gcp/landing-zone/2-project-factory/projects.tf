@@ -14,28 +14,6 @@ locals {
     ]) : "${pair.project} ${pair.service}" => pair
   }
 
-  project_subnets = {
-    for pair in flatten([
-      for key, project in local.projects : [
-        for subnet in project.subnets : {
-          project = key
-          subnet  = subnet
-        }
-      ]
-    ]) : "${pair.project} ${pair.subnet}" => pair
-  }
-
-  project_tag_values = {
-    for pair in flatten([
-      for key, project in local.projects : [
-        for tag_value in project.tag_values : {
-          project   = key
-          tag_value = tag_value
-        }
-      ]
-    ]) : "${pair.project} ${pair.tag_value}" => pair
-  }
-
   project_group_bindings = {
     for binding in flatten([
       for key, project in local.projects : [
@@ -48,17 +26,6 @@ locals {
         ]
       ]
     ]) : "${binding.project} ${binding.group} ${binding.role}" => binding
-  }
-
-  project_service_accounts = {
-    for account in flatten([
-      for key, project in local.projects : [
-        for name, service_account in project.service_accounts : {
-          project = key
-          name    = name
-        }
-      ]
-    ]) : "${account.project} ${account.name}" => account
   }
 
   service_account_group_users = {
@@ -141,14 +108,6 @@ resource "google_compute_subnetwork_iam_member" "service_agent" {
 
 # Managed instance groups bind tags to their VMs as the caller and then as
 # the Google APIs service agent.
-resource "google_tags_tag_value_iam_member" "automation" {
-  for_each = local.project_tag_values
-
-  tag_value = var.tag_values[each.value.tag_value]
-  role      = "roles/resourcemanager.tagUser"
-  member    = google_service_account.automation["${local.automation_names[each.value.project]}-rw"].member
-}
-
 resource "google_tags_tag_value_iam_member" "service_agent" {
   for_each = local.project_tag_values
 
