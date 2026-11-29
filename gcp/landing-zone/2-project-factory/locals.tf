@@ -4,7 +4,7 @@ locals {
       folder          = "platform/dev"
       project_id      = "${var.prefix}-dev-web-0"
       shared_vpc_host = "dev"
-      services        = ["compute.googleapis.com"]
+      services        = ["compute.googleapis.com", "iam.googleapis.com"]
       subnets         = ["us-east1/dev-default"]
 
       group_roles = {
@@ -12,6 +12,12 @@ locals {
           "roles/compute.osLogin",
           "roles/iap.tunnelResourceAccessor",
         ]
+      }
+
+      service_accounts = {
+        web-vm = {
+          user_groups = ["developers"]
+        }
       }
     }
   }
