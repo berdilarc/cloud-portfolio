@@ -1,0 +1,40 @@
+name: project-web-tier
+
+on:
+  pull_request:
+    paths:
+      - gcp/projects/web-tier/**
+      - .github/workflows/terraform.yml
+      - .github/workflows/project-web-tier.yml
+      - mise.toml
+      - mise.lock
+      - "!gcp/projects/web-tier/**/*.md"
+  push:
+    branches:
+      - main
+    paths:
+      - gcp/projects/web-tier/**
+      - .github/workflows/terraform.yml
+      - .github/workflows/project-web-tier.yml
+      - mise.toml
+      - mise.lock
+      - "!gcp/projects/web-tier/**/*.md"
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation login to Google Cloud
+      pull-requests: write # plan summary comment
+    uses: ./.github/workflows/terraform.yml
+    with:
+      stage: dev-web-0
+      working_directory: gcp/projects/web-tier
+      service_account_prefix: dev-web-0
+      tfvars_files: dev-web-0
+      cicd_project: prod-teams-iac-0
+    secrets:
+      domain: ${{ secrets.GCP_DOMAIN }}
