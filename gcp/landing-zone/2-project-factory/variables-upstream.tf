@@ -32,3 +32,8 @@ variable "tag_values" {
   type        = map(string)
   description = "Tag value resource names, as tagValues/<number>, keyed by key/value, such as firewall/http-server. Set by the 0-org-setup tfvars file."
 }
+
+variable "workload_identity_provider" {
+  type        = string
+  description = "Workload identity provider resource name, as projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>. Set by the 0-org-setup tfvars file."
+}

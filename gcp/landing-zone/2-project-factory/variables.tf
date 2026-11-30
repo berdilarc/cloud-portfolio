@@ -23,6 +23,21 @@ variable "region" {
   description = "Region for regional resources, such as the state buckets."
 }
 
+variable "github_repository_id" {
+  type        = string
+  description = "Numeric ID of the GitHub repository. Only tokens issued to this repository are accepted."
+}
+
+variable "github_repository_owner_id" {
+  type        = string
+  description = "Numeric ID of the GitHub user or organization that owns the repository."
+}
+
+variable "github_repository" {
+  type        = string
+  description = "GitHub repository that runs the CI workflows, as owner/name."
+}
+
 variable "groups" {
   type = object({
     developers = string

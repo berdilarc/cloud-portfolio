@@ -3,6 +3,7 @@ locals {
 
   automation_project_services = toset([
     "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
     "storage.googleapis.com",
   ])
 
