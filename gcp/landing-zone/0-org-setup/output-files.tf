@@ -22,7 +22,10 @@ locals {
         "billing-export" = google_project.billing_export.project_id
         "iac-core"       = google_project.iac.project_id
       }
-      service_accounts           = { for id, sa in google_service_account.stage : id => sa.email }
+      service_accounts = merge(
+        { for id, sa in google_service_account.stage : id => sa.email },
+        { "iac-agent" = google_service_account.agent.email },
+      )
       storage_buckets            = local.storage_buckets
       tag_keys                   = { "firewall" = google_tags_tag_key.firewall.id }
       tag_values                 = { "firewall/http-server" = google_tags_tag_value.firewall_http_server.id }
