@@ -72,7 +72,7 @@ Each VPC has the same ingress rules. The allow rules live in one [hierarchical f
 
 | Rule | Kind | Priority | Action | Targets | Sources | Protocols and ports | Logging |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `allow-healthchecks` | Hierarchical | 1001 | Allow | VMs tagged `firewall/http-server` | [Health check probe ranges](https://docs.cloud.google.com/load-balancing/docs/health-check-concepts#ip-ranges) | TCP 22, 80, and 443 | Off |
+| `allow-healthchecks` | Hierarchical | 1001 | Allow | VMs tagged `firewall/http-server` | [Health check probe ranges](https://docs.cloud.google.com/load-balancing/docs/health-check-concepts#ip-ranges) and [Application Load Balancer request ranges](https://docs.cloud.google.com/load-balancing/docs/https#firewall-rules) | TCP 22, 80, and 443 | Off |
 | `allow-ssh-from-iap` | Hierarchical | 1002 | Allow | All VMs | `35.235.240.0/20`, the [IAP TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding) range | TCP 22 | On |
 | `allow-icmp` | Hierarchical | 1003 | Allow | All VMs | `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16` | ICMP | Off |
 | `ingress-default-deny` | VPC | 65535 | Deny | All VMs | `0.0.0.0/0` | All | On |

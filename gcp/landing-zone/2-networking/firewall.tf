@@ -1,15 +1,17 @@
 locals {
   ingress_allow_rules = {
     allow-healthchecks = {
-      description        = "Allow SSH, HTTP, and HTTPS health checks to VMs tagged firewall/http-server."
+      description        = "Allow SSH, HTTP, and HTTPS health checks and load balancer traffic to VMs tagged firewall/http-server."
       enable_logging     = false
       priority           = 1001
       protocol           = "tcp"
       ports              = ["22", "80", "443"]
       target_secure_tags = ["firewall/http-server"]
       # https://docs.cloud.google.com/load-balancing/docs/health-check-concepts#ip-ranges
+      # https://docs.cloud.google.com/load-balancing/docs/https#firewall-rules
       source_ranges = [
         "35.191.0.0/16",
+        "130.211.0.0/22",
         "136.124.104.0/22",
         "136.124.108.0/22",
         "209.85.152.0/22",
