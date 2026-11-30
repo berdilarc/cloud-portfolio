@@ -20,7 +20,7 @@ variable "custom_roles" {
 
 variable "service_accounts" {
   type        = map(string)
-  description = "Stage service account emails, keyed by account ID, such as iac-pf-ro. Set by the 0-org-setup tfvars file."
+  description = "Service account emails of the stages and of iac-agent, keyed by account ID, such as iac-pf-ro. Set by the 0-org-setup tfvars file."
 }
 
 variable "tag_keys" {

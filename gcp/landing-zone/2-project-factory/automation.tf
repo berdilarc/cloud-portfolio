@@ -24,6 +24,18 @@ locals {
     }
   }
 
+  local_plan_members = {
+    agent         = "serviceAccount:${var.service_accounts["iac-agent"]}"
+    iac_operators = local.group_members.iac_operators
+  }
+
+  local_plan_bindings = {
+    for pair in setproduct(keys(local.projects), keys(local.local_plan_members)) : "${local.automation_names[pair[0]]}-ro ${pair[1]}" => {
+      service_account = "${local.automation_names[pair[0]]}-ro"
+      member          = local.local_plan_members[pair[1]]
+    }
+  }
+
   project_automation_bindings = {
     for binding in flatten([
       for key, project in local.projects : [
@@ -83,6 +95,14 @@ resource "google_service_account" "automation" {
   description  = each.value.description
 
   depends_on = [google_project_service.automation]
+}
+
+resource "google_service_account_iam_member" "local_plan" {
+  for_each = local.local_plan_bindings
+
+  service_account_id = google_service_account.automation[each.value.service_account].name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = each.value.member
 }
 
 resource "google_storage_bucket" "state" {
