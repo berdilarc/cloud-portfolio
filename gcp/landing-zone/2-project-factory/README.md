@@ -22,9 +22,9 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 | --- | --- | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, and its membership in the metrics scope.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, its output files, and its membership in the metrics scope.
 
-Each key of a project's `service_accounts` is a workload account: a service account in the project that its workloads, such as VMs, run as. Each workload gets its own account. The stage creates the accounts with no roles on any resource; the workload's own Terraform grants the roles it needs.
+Each key of a project's `service_accounts` is a workload account: a service account in the project that its workloads, such as VMs, run as. Each workload gets its own account. This stage, not the workload's own Terraform, grants the accounts their roles; they hold none yet.
 
 | Project | Workload account | Used by |
 | --- | --- | --- |
@@ -78,6 +78,18 @@ Compute Instance Admin (v1) manages VMs, instance templates, instance groups, an
 
 The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role of `0-org-setup` on the automation project. Viewer, which it holds on Teams, can't read bucket IAM policies. See [Basic roles](https://docs.cloud.google.com/storage/docs/access-control/iam-roles#basic-roles-modifiable).
 
+### Output files
+
+The stage writes the files that each workload project's Terraform needs to an `outputs` bucket in the automation project, `<prefix>-prod-teams-iac-0-outputs`, versioned like the state buckets. In the object names, `<name>` is the project ID without the prefix, such as `dev-web-0`.
+
+| Object | Contents |
+| --- | --- |
+| `providers/<name>-providers.tf` | gcs backend on the project's state bucket and `google` provider, both impersonating its read-write automation account |
+| `providers/<name>-ro-providers.tf` | The same for the read-only account |
+| `tfvars/<name>.auto.tfvars.json` | `project_id`, `resource_manager_tags`, `service_accounts` (workload account emails), and `subnet_ids` (keyed by `<region>/<name>`) |
+
+`resource_manager_tags` maps the tag key of each of the project's tag values to the value, as `tagKeys/<number>` to `tagValues/<number>`: the form of the `resource_manager_tags` argument of VMs and instance templates. See [google_compute_instance_template](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance_template). A workload copies the files it needs into its directory; they hold identifiers, so `.gitignore` keeps them out of the repository. `iac-pf-ro` can read them through the `storage_viewer` custom role.
+
 ### Monitoring project
 
 `<prefix>-dev-monitoring-0`, in Teams/Platform/Development, is the scoping project for the metrics scope of the development workload projects. A scoping project stores the alerting policies, uptime checks, and dashboards that use the scope. It holds no other resources, so it stores no metrics itself, and charts and alerts there don't need filters to exclude it. The project is linked to `billing_account`, and Terraform enables its Cloud Monitoring API. Each workload project is added to its metrics scope. The metrics stay in the workload projects, and adding a project changes neither where its metrics are stored nor which project is charged for them. See [Metrics scopes overview](https://docs.cloud.google.com/monitoring/settings) and [Google Cloud Observability pricing](https://cloud.google.com/products/observability/pricing).
@@ -94,7 +106,7 @@ The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role 
 
 `prefix`, `billing_account`, and `domain` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` and `groups` are set in `terraform.tfvars`. `groups` holds the group names without the domain; the stage adds `@<domain>`.
 
-`custom_roles`, `folder_ids`, `service_accounts`, and `tag_values` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
+`custom_roles`, `folder_ids`, `service_accounts`, `tag_keys`, and `tag_values` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
 ## Running
 
