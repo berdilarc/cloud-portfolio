@@ -20,6 +20,11 @@ on:
         description: Space-separated names of the earlier stages' tfvars files to download, such as 0-org-setup.
         required: false
         default: ""
+      cicd_project:
+        type: string
+        description: Project of the CI/CD accounts and the outputs and cicd-plans buckets, as its ID without the prefix.
+        required: false
+        default: prod-iac-core-0
     secrets:
       domain:
         description: Domain of the organization and its groups, masked in logs and redacted in the plan summary.
@@ -29,7 +34,7 @@ permissions:
   contents: read
 
 env:
-  IAC_PROJECT: ${{ vars.GCP_PREFIX }}-prod-iac-core-0
+  CICD_PROJECT: ${{ vars.GCP_PREFIX }}-${{ inputs.cicd_project }}
   IAC_PROJECT_NUMBER: ${{ vars.GCP_IAC_PROJECT_NUMBER }}
   STAGE: ${{ inputs.stage }}
   TFVARS_FILES: ${{ inputs.tfvars_files }}
@@ -55,7 +60,7 @@ jobs:
         shell: bash
         working-directory: ${{ inputs.working_directory }}
     env:
-      SERVICE_ACCOUNT: ${{ inputs.service_account_prefix }}-cicd-${{ github.event_name == 'push' && 'merge' || 'pr' }}@${{ vars.GCP_PREFIX }}-prod-iac-core-0.iam.gserviceaccount.com
+      SERVICE_ACCOUNT: ${{ inputs.service_account_prefix }}-cicd-${{ github.event_name == 'push' && 'merge' || 'pr' }}@${{ vars.GCP_PREFIX }}-${{ inputs.cicd_project }}.iam.gserviceaccount.com
     outputs:
       applyable: ${{ steps.summary.outputs.applyable }}
       plan_attempt: ${{ steps.upload.outputs.attempt }}
@@ -85,24 +90,22 @@ jobs:
 
       - name: Download output files
         run: |
-          gcloud storage cp "gs://${IAC_PROJECT}-outputs/providers/${STAGE}-ro-providers.tf" .
+          gcloud storage cp "gs://${CICD_PROJECT}-outputs/providers/${STAGE}-ro-providers.tf" .
           for file in $TFVARS_FILES; do
-            gcloud storage cp "gs://${IAC_PROJECT}-outputs/tfvars/${file}.auto.tfvars.json" .
+            gcloud storage cp "gs://${CICD_PROJECT}-outputs/tfvars/${file}.auto.tfvars.json" .
           done
 
       # The gcs backend writes an empty state when it finds none, which the
       # read-only account can't do. Until the first apply, plan against an
       # empty local state instead.
       - name: Check for existing state
-        env:
-          READ_ONLY_ACCOUNT: ${{ inputs.service_account_prefix }}-ro@${{ vars.GCP_PREFIX }}-prod-iac-core-0.iam.gserviceaccount.com
         run: |
-          if [[ "$STAGE" == "0-org-setup" ]]; then
-            state="gs://${IAC_PROJECT}-org-state/default.tfstate"
-          else
-            state="gs://${IAC_PROJECT}-stage-state/${STAGE}/default.tfstate"
-          fi
-          if ! output=$(gcloud storage objects describe "$state" --impersonate-service-account "$READ_ONLY_ACCOUNT" --format "value(name)" 2>&1); then
+          providers="${STAGE}-ro-providers.tf"
+          bucket=$(sed -n 's/^ *bucket *= *"\(.*\)"$/\1/p' "$providers")
+          prefix=$(sed -n 's/^ *prefix *= *"\(.*\)"$/\1/p' "$providers")
+          read_only_account=$(sed -n 's/^ *impersonate_service_account *= *"\(.*\)"$/\1/p' "$providers" | head -n 1)
+          state="gs://${bucket}/${prefix:+${prefix}/}default.tfstate"
+          if ! output=$(gcloud storage objects describe "$state" --impersonate-service-account "$read_only_account" --format "value(name)" 2>&1); then
             if [[ "$output" != *"not found: 404"* ]]; then
               echo "$output"
               exit 1
@@ -170,7 +173,7 @@ jobs:
             --header "Authorization: Bearer ${token}" \
             --header "Content-Type: application/octet-stream" \
             --data-binary @tfplan \
-            "https://storage.googleapis.com/upload/storage/v1/b/${IAC_PROJECT}-cicd-plans/o?uploadType=media&ifGenerationMatch=0&name=${STAGE}%2F${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT}.tfplan"
+            "https://storage.googleapis.com/upload/storage/v1/b/${CICD_PROJECT}-cicd-plans/o?uploadType=media&ifGenerationMatch=0&name=${STAGE}%2F${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT}.tfplan"
           echo "attempt=${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
   apply:
@@ -188,7 +191,7 @@ jobs:
         shell: bash
         working-directory: ${{ inputs.working_directory }}
     env:
-      SERVICE_ACCOUNT: ${{ inputs.service_account_prefix }}-cicd-apply@${{ vars.GCP_PREFIX }}-prod-iac-core-0.iam.gserviceaccount.com
+      SERVICE_ACCOUNT: ${{ inputs.service_account_prefix }}-cicd-apply@${{ vars.GCP_PREFIX }}-${{ inputs.cicd_project }}.iam.gserviceaccount.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -217,11 +220,11 @@ jobs:
         env:
           PLAN_ATTEMPT: ${{ needs.plan.outputs.plan_attempt }}
         run: |
-          gcloud storage cp "gs://${IAC_PROJECT}-outputs/providers/${STAGE}-providers.tf" .
+          gcloud storage cp "gs://${CICD_PROJECT}-outputs/providers/${STAGE}-providers.tf" .
           for file in $TFVARS_FILES; do
-            gcloud storage cp "gs://${IAC_PROJECT}-outputs/tfvars/${file}.auto.tfvars.json" .
+            gcloud storage cp "gs://${CICD_PROJECT}-outputs/tfvars/${file}.auto.tfvars.json" .
           done
-          gcloud storage cp "gs://${IAC_PROJECT}-cicd-plans/${STAGE}/${GITHUB_SHA}-${PLAN_ATTEMPT}.tfplan" merge.tfplan
+          gcloud storage cp "gs://${CICD_PROJECT}-cicd-plans/${STAGE}/${GITHUB_SHA}-${PLAN_ATTEMPT}.tfplan" merge.tfplan
 
       - name: Terraform init
         run: terraform init -input=false -lockfile=readonly -no-color
