@@ -22,7 +22,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 | --- | --- | --- | --- | --- | --- |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
-Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, its output files, and its membership in the metrics scope.
+Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, its output files, its CI/CD accounts, and its membership in the metrics scope.
 
 Each key of a project's `service_accounts` is a workload account: a service account in the project that its workloads, such as VMs, run as. Each workload gets its own account. This stage, not the workload's own Terraform, grants the accounts their roles; they hold none yet.
 
@@ -57,7 +57,7 @@ With these roles, developers connect to the project's VMs over SSH through IAP T
 
 ### Automation project
 
-`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM and Cloud Storage APIs.
+`<prefix>-prod-teams-iac-0`, directly under Teams, holds the resources that run Terraform for the workload projects. They live outside the projects they manage, so a workload project's own IAM can't reach them. The project is linked to `billing_account`, and Terraform enables its IAM, IAM Service Account Credentials, and Cloud Storage APIs. The CI/CD accounts call the IAM Service Account Credentials API to impersonate the automation accounts.
 
 Each workload project gets two service accounts there, named after its project ID without the prefix: one for `terraform apply` and one for `terraform plan`.
 
@@ -90,6 +90,18 @@ The stage writes the files that each workload project's Terraform needs to an `o
 
 `resource_manager_tags` maps the tag key of each of the project's tag values to the value, as `tagKeys/<number>` to `tagValues/<number>`: the form of the `resource_manager_tags` argument of VMs and instance templates. See [google_compute_instance_template](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance_template). A workload copies the files it needs into its directory; they hold identifiers, so `.gitignore` keeps them out of the repository. `iac-pf-ro` can read them through the `storage_viewer` custom role.
 
+### CI/CD accounts
+
+Each workload project gets three CI/CD accounts in the automation project, named after its project ID without the prefix. GitHub Actions runs for this repository sign in as them through the workload identity provider of [`0-org-setup`](../0-org-setup/): each account gets Workload Identity User (`roles/iam.workloadIdentityUser`) for one token subject only. Each account then gets Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) on one automation account, and Storage Object Viewer on the `outputs` bucket. See [Workload Identity Federation with deployment pipelines](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
+
+| Account | Token subject | Impersonates | Runs |
+| --- | --- | --- | --- |
+| `dev-web-0-cicd-pr` | `pull_request` | `dev-web-0-ro` | Plans on pull requests |
+| `dev-web-0-cicd-merge` | `ref:refs/heads/main` | `dev-web-0-ro` | Plans on merges to `main` |
+| `dev-web-0-cicd-apply` | `environment:dev-web-0` | `dev-web-0-rw` | Applies after approval in the `dev-web-0` environment |
+
+The merge plan goes to a `cicd-plans` bucket in the automation project, `<prefix>-prod-teams-iac-0-cicd-plans`, which keeps no versions or soft-deleted objects and deletes objects after 7 days. Each workload project gets a managed folder there, such as `dev-web-0/`. On its folder, the merge account gets Storage Object Creator (`roles/storage.objectCreator`), so it can write new plans but not overwrite them, and the apply account gets Storage Object Viewer. See [Use IAM with managed folders](https://docs.cloud.google.com/storage/docs/access-control/using-iam-for-managed-folders).
+
 ### Monitoring project
 
 `<prefix>-dev-monitoring-0`, in Teams/Platform/Development, is the scoping project for the metrics scope of the development workload projects. A scoping project stores the alerting policies, uptime checks, and dashboards that use the scope. It holds no other resources, so it stores no metrics itself, and charts and alerts there don't need filters to exclude it. The project is linked to `billing_account`, and Terraform enables its Cloud Monitoring API. Each workload project is added to its metrics scope. The metrics stay in the workload projects, and adding a project changes neither where its metrics are stored nor which project is charged for them. See [Metrics scopes overview](https://docs.cloud.google.com/monitoring/settings) and [Google Cloud Observability pricing](https://cloud.google.com/products/observability/pricing).
@@ -104,9 +116,9 @@ The stage writes the files that each workload project's Terraform needs to an `o
 
 ## Configuration
 
-`prefix`, `billing_account`, and `domain` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` and `groups` are set in `terraform.tfvars`. `groups` holds the group names without the domain; the stage adds `@<domain>`.
+`prefix`, `billing_account`, `domain`, `github_repository`, `github_repository_id`, and `github_repository_owner_id` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` and `groups` are set in `terraform.tfvars`. `groups` holds the group names without the domain; the stage adds `@<domain>`.
 
-`custom_roles`, `folder_ids`, `service_accounts`, `tag_keys`, and `tag_values` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
+`custom_roles`, `folder_ids`, `service_accounts`, `tag_keys`, `tag_values`, and `workload_identity_provider` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
 ## Running
 
