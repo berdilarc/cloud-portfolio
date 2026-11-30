@@ -264,7 +264,7 @@ The stage writes these files to the `outputs` bucket:
 | --- | --- |
 | `providers/<stage>-providers.tf` | gcs backend and `google` provider, both impersonating the stage's read-write account |
 | `providers/<stage>-ro-providers.tf` | The same for the read-only account |
-| `tfvars/0-org-setup.auto.tfvars.json` | Custom roles, folder IDs, project IDs, service accounts, buckets, tag keys, tag values, and the workload identity provider |
+| `tfvars/0-org-setup.auto.tfvars.json` | Custom roles, folder IDs, project IDs, service accounts (the stage accounts and `iac-agent`), buckets, tag keys, tag values, and the workload identity provider |
 
 A stage copies the files it needs into its directory. They hold identifiers, so `.gitignore` keeps them out of the repository.
 
