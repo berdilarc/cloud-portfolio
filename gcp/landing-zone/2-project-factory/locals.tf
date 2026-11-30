@@ -1,4 +1,8 @@
 locals {
+  group_members = {
+    for key, name in var.groups : key => "group:${name}@${var.domain}"
+  }
+
   projects = {
     dev-web = {
       folder          = "platform/dev"
