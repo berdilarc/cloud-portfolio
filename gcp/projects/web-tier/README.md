@@ -1,6 +1,6 @@
 # web-tier
 
-A web tier on Compute Engine: a regional managed instance group of small VMs that serve their hostname over HTTP, with autoscaling and autohealing. It runs in the `<prefix>-dev-web-0` project of [`2-project-factory`](../../landing-zone/2-project-factory/), on the `dev-default` subnet of the development Shared VPC.
+A web tier on Compute Engine: a regional managed instance group of small VMs that serve their hostname over HTTP, with autoscaling and autohealing, behind a global external Application Load Balancer. It runs in the `<prefix>-dev-web-0` project of [`2-project-factory`](../../landing-zone/2-project-factory/), on the `dev-default` subnet of the development Shared VPC.
 
 ## What it manages
 
@@ -10,10 +10,18 @@ A web tier on Compute Engine: a regional managed instance group of small VMs tha
 | Health check | `web` | HTTP on port 80, path `/`, every 10 seconds with a 5-second timeout; healthy after 2 successes, unhealthy after 3 failures |
 | Regional managed instance group | `web` | VMs spread over the region's zones, named port `http` (80), autohealing with the `web` health check after a 120-second initial delay |
 | Autoscaler | `web` | 2 to 3 VMs, 60% target CPU utilization, 90-second initialization period |
+| Health check | `web-lb` | HTTP on port 80, path `/`, every 5 seconds with a 5-second timeout; healthy after 2 successes, unhealthy after 2 failures |
+| Backend service | `web` | Global external Application Load Balancer (`EXTERNAL_MANAGED`), HTTP to the group's named port `http`, utilization balancing, `web-lb` health check |
+| URL map | `web` | Sends every request to the `web` backend service |
+| Target HTTP proxy | `web` | Uses the `web` URL map |
+| Global static external IP address | `web` | IPv4, Premium Tier |
+| Global forwarding rule | `web` | HTTP on port 80 of the `web` address, to the `web` proxy |
 
 The startup script, `startup.sh`, writes the VM's hostname to an index page and serves it with Python's `http.server` on port 80 as the `web` systemd unit, so the VMs need no packages from the internet. See [About startup scripts](https://docs.cloud.google.com/compute/docs/instances/startup-scripts).
 
 The `firewall/http-server` tag lets the health check probes through the `allow-healthchecks` rule of [`2-networking`](../../landing-zone/2-networking/). See [Health checks overview](https://docs.cloud.google.com/load-balancing/docs/health-check-concepts).
+
+The load balancer has its own health check, quicker than the autohealing one, so it stops sending requests to a VM before the group recreates it. See [Set up an application-based health check and autohealing](https://docs.cloud.google.com/compute/docs/instance-groups/autohealing-instances-in-migs). Its requests reach the VMs from `35.191.0.0/16` and `130.211.0.0/22`, which the same `allow-healthchecks` rule allows. See [External Application Load Balancer overview](https://docs.cloud.google.com/load-balancing/docs/https#firewall-rules).
 
 Instance templates can't be changed. A change to the template creates a new one with a new name suffix before the old one is deleted, and the group replaces its VMs with a proactive rolling update: up to 3 extra VMs at a time and none unavailable. A regional group's surge must be 0 or at least its number of zones. See [Automatically apply VM configuration updates in a MIG](https://docs.cloud.google.com/compute/docs/instance-groups/rolling-out-updates-to-managed-instance-groups).
 
