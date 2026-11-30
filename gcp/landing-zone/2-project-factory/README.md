@@ -52,6 +52,7 @@ People get roles on the workload projects only through the Cloud Identity groups
 | --- | --- | --- |
 | `developers` | `<prefix>-dev-web-0` | Compute OS Login (`roles/compute.osLogin`), IAP-secured Tunnel User (`roles/iap.tunnelResourceAccessor`) |
 | `developers` | `web-vm@<prefix>-dev-web-0.iam.gserviceaccount.com` | Service Account User (`roles/iam.serviceAccountUser`) |
+| `iac_operators` | `dev-web-0-ro@<prefix>-prod-teams-iac-0.iam.gserviceaccount.com` | Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) |
 
 With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. OS Login also requires Service Account User on the service account that a VM runs as. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
 
@@ -75,6 +76,8 @@ Each project's `automation_roles` in `local.projects` lists the roles of its two
 | `<prefix>-dev-web-0` | `dev-web-0-ro` | Compute Viewer (`roles/compute.viewer`) |
 
 Compute Instance Admin (v1) manages VMs, instance templates, instance groups, and autoscalers, but it can't create health checks; Compute Load Balancer Admin manages health checks and load balancers.
+
+On each read-only account, the `iac_operators` group and `iac-agent` of `0-org-setup` get Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`), so they can run local plans as it. On the read-write accounts, only the CI/CD apply accounts get that role. See [Service account impersonation](https://docs.cloud.google.com/iam/docs/service-account-impersonation).
 
 The stage's read-only account `iac-pf-ro` gets the `storage_viewer` custom role of `0-org-setup` on the automation project. Viewer, which it holds on Teams, can't read bucket IAM policies. See [Basic roles](https://docs.cloud.google.com/storage/docs/access-control/iam-roles#basic-roles-modifiable).
 

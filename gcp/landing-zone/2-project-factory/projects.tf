@@ -1,8 +1,4 @@
 locals {
-  group_members = {
-    for key, name in var.groups : key => "group:${name}@${var.domain}"
-  }
-
   project_services = {
     for pair in flatten([
       for key, project in local.projects : [

@@ -40,7 +40,8 @@ variable "github_repository" {
 
 variable "groups" {
   type = object({
-    developers = string
+    developers    = string
+    iac_operators = string
   })
-  description = "Names of the Cloud Identity groups that get roles from this stage, without the domain: developers sign in to the workload projects' VMs."
+  description = "Names of the Cloud Identity groups that get roles from this stage, without the domain: developers sign in to the workload projects' VMs, and iac_operators run local plans for them."
 }
