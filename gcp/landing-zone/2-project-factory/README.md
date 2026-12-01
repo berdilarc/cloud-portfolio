@@ -31,7 +31,7 @@ Each key of a project's `service_accounts` is a workload account: a service acco
 | --- | --- | --- |
 | `<prefix>-dev-web-0` | `web-vm` | Web tier VMs |
 
-The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCreation` organization policy of `0-org-setup` stops the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled.
+The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCreation` organization policy of `0-org-setup` stops the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled. A newly enabled API can take a while to work everywhere and to create its service agents, so Terraform waits two minutes after enabling the APIs of any project of this stage, the automation and monitoring projects included, before it creates the resources that use them.
 
 ### Shared VPC
 
