@@ -59,7 +59,7 @@ resource "google_service_account" "cicd" {
   display_name = each.value.display_name
   description  = each.value.description
 
-  depends_on = [google_project_service.automation]
+  depends_on = [time_sleep.automation]
 }
 
 resource "google_service_account_iam_member" "cicd_workload_identity" {
@@ -95,7 +95,7 @@ resource "google_storage_bucket" "cicd_plans" {
     }
   }
 
-  depends_on = [google_project_service.automation]
+  depends_on = [time_sleep.automation]
 }
 
 resource "google_storage_managed_folder" "cicd_plans" {

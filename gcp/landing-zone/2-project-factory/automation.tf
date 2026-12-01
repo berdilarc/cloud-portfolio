@@ -80,6 +80,16 @@ resource "google_project_service" "automation" {
   disable_on_destroy = false
 }
 
+resource "time_sleep" "automation" {
+  create_duration = "120s"
+
+  triggers = {
+    services = join(",", sort(local.automation_project_services))
+  }
+
+  depends_on = [google_project_service.automation]
+}
+
 resource "google_project_iam_member" "automation_storage_viewer" {
   project = google_project.automation.project_id
   role    = var.custom_roles["storage_viewer"]
@@ -94,7 +104,7 @@ resource "google_service_account" "automation" {
   display_name = each.value.display_name
   description  = each.value.description
 
-  depends_on = [google_project_service.automation]
+  depends_on = [time_sleep.automation]
 }
 
 resource "google_service_account_iam_member" "local_plan" {
@@ -129,7 +139,7 @@ resource "google_storage_bucket" "state" {
     }
   }
 
-  depends_on = [google_project_service.automation]
+  depends_on = [time_sleep.automation]
 }
 
 resource "google_storage_bucket_iam_member" "state" {
@@ -162,7 +172,7 @@ resource "google_storage_bucket" "outputs" {
     }
   }
 
-  depends_on = [google_project_service.automation]
+  depends_on = [time_sleep.automation]
 }
 
 resource "google_project_iam_member" "automation" {
