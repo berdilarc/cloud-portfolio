@@ -16,7 +16,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 
 The projects are linked to `billing_account`. The organization's org policies stop the default network.
 
-Every host project has the APIs listed in `host_project_services` enabled and is a [Shared VPC host project](https://docs.cloud.google.com/vpc/docs/shared-vpc): projects attached to it as service projects can use its subnets. Removing an API from the list stops Terraform from managing it but leaves it enabled.
+Every host project has the APIs listed in `host_project_services` enabled and is a [Shared VPC host project](https://docs.cloud.google.com/vpc/docs/shared-vpc): projects attached to it as service projects can use its subnets. Removing an API from the list stops Terraform from managing it but leaves it enabled. A newly enabled API can take a while to work everywhere and to create its service agents, so Terraform waits two minutes after enabling a project's APIs before it creates the resources that use them.
 
 ### Networks
 
