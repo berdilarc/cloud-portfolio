@@ -29,6 +29,17 @@ resource "google_project_service" "iac" {
   disable_on_destroy = false
 }
 
+# Enabled APIs take a while to work everywhere.
+resource "time_sleep" "iac" {
+  create_duration = "120s"
+
+  triggers = {
+    services = join(",", sort(var.iac_project_services))
+  }
+
+  depends_on = [google_project_service.iac]
+}
+
 resource "google_project" "billing_export" {
   name            = local.billing_export_project_id
   project_id      = local.billing_export_project_id
@@ -75,4 +86,14 @@ resource "google_project_service" "audit_logs" {
   project            = google_project.audit_logs.project_id
   service            = each.key
   disable_on_destroy = false
+}
+
+resource "time_sleep" "audit_logs" {
+  create_duration = "120s"
+
+  triggers = {
+    services = join(",", sort(var.audit_logs_project_services))
+  }
+
+  depends_on = [google_project_service.audit_logs]
 }

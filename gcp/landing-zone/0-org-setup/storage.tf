@@ -46,7 +46,7 @@ resource "google_storage_bucket" "iac" {
     prevent_destroy = true
   }
 
-  depends_on = [google_project_service.iac]
+  depends_on = [time_sleep.iac]
 }
 
 resource "google_storage_bucket_iam_member" "outputs_cicd" {
@@ -116,7 +116,7 @@ resource "google_storage_bucket" "cicd_plans" {
     }
   }
 
-  depends_on = [google_project_service.iac]
+  depends_on = [time_sleep.iac]
 }
 
 resource "google_storage_managed_folder" "cicd_plans" {

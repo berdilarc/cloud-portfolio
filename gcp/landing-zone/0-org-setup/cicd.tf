@@ -6,7 +6,7 @@ resource "google_service_account" "cicd" {
   display_name = each.value.display_name
   description  = each.value.description
 
-  depends_on = [google_project_service.iac]
+  depends_on = [time_sleep.iac]
 }
 
 resource "google_service_account_iam_member" "cicd_workload_identity" {

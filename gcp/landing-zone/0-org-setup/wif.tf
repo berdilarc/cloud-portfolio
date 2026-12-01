@@ -4,7 +4,7 @@ resource "google_iam_workload_identity_pool" "github" {
   display_name              = "GitHub"
   description               = "Identities from GitHub Actions."
 
-  depends_on = [google_project_service.iac]
+  depends_on = [time_sleep.iac]
 }
 
 resource "google_iam_workload_identity_pool_provider" "github_actions" {
