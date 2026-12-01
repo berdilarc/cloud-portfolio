@@ -1,4 +1,8 @@
 locals {
+  gke_projects = toset([
+    for key, project in local.projects : key if contains(project.services, "container.googleapis.com")
+  ])
+
   project_services = {
     for pair in flatten([
       for key, project in local.projects : [
@@ -114,6 +118,30 @@ resource "google_compute_subnetwork_iam_member" "service_agent" {
   subnetwork = var.subnet_ids[local.projects[each.value.project].shared_vpc_host][each.value.subnet]
   role       = "roles/compute.networkUser"
   member     = "serviceAccount:${google_project.workload[each.value.project].number}@cloudservices.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
+}
+
+# GKE clusters in a Shared VPC use the host project's network as the GKE
+# service agent of their own project.
+resource "google_compute_subnetwork_iam_member" "gke_service_agent" {
+  for_each = {
+    for key, pair in local.project_subnets : key => pair if contains(local.gke_projects, pair.project)
+  }
+
+  subnetwork = var.subnet_ids[local.projects[each.value.project].shared_vpc_host][each.value.subnet]
+  role       = "roles/compute.networkUser"
+  member     = "serviceAccount:service-${google_project.workload[each.value.project].number}@container-engine-robot.iam.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
+}
+
+resource "google_project_iam_member" "gke_service_agent" {
+  for_each = local.gke_projects
+
+  project = var.host_project_ids[local.projects[each.key].shared_vpc_host]
+  role    = "roles/container.hostServiceAgentUser"
+  member  = "serviceAccount:service-${google_project.workload[each.key].number}@container-engine-robot.iam.gserviceaccount.com"
 
   depends_on = [time_sleep.workload]
 }
