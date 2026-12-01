@@ -62,7 +62,7 @@ resource "google_logging_project_bucket_config" "audit_logs" {
   retention_days   = local.log_retention_days
   enable_analytics = true
 
-  depends_on = [google_project_service.audit_logs]
+  depends_on = [time_sleep.audit_logs]
 }
 
 resource "google_logging_organization_sink" "log_bucket" {
@@ -96,7 +96,7 @@ resource "google_bigquery_dataset" "audit_logs" {
   location                        = var.region
   default_partition_expiration_ms = local.log_retention_days * 24 * 60 * 60 * 1000
 
-  depends_on = [google_project_service.audit_logs]
+  depends_on = [time_sleep.audit_logs]
 }
 
 resource "google_logging_organization_sink" "bigquery" {

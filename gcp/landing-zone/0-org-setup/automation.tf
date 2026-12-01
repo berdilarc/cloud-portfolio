@@ -50,7 +50,7 @@ resource "google_service_account" "stage" {
   display_name = each.value.display_name
   description  = each.value.description
 
-  depends_on = [google_project_service.iac]
+  depends_on = [time_sleep.iac]
 }
 
 resource "google_service_account_iam_member" "local_plan" {
@@ -67,7 +67,7 @@ resource "google_service_account" "agent" {
   display_name = "IaC agent"
   description  = "Identity for coding agents. Has no roles of its own; runs terraform plan by impersonating the read-only stage accounts."
 
-  depends_on = [google_project_service.iac]
+  depends_on = [time_sleep.iac]
 }
 
 resource "google_service_account_iam_member" "agent" {
