@@ -20,6 +20,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 
 | Project | Folder | APIs | Shared VPC host | Subnets | Purpose |
 | --- | --- | --- | --- | --- | --- |
+| `<prefix>-dev-gke-0` | Teams/Platform/Development | Compute Engine, Kubernetes Engine | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | GKE app |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
 Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, its output files, its CI/CD accounts, and its membership in the metrics scope.
@@ -52,6 +53,7 @@ People get roles on the workload projects only through the Cloud Identity groups
 | --- | --- | --- |
 | `developers` | `<prefix>-dev-web-0` | Compute OS Login (`roles/compute.osLogin`), IAP-secured Tunnel User (`roles/iap.tunnelResourceAccessor`) |
 | `developers` | `web-vm@<prefix>-dev-web-0.iam.gserviceaccount.com` | Service Account User (`roles/iam.serviceAccountUser`) |
+| `iac_operators` | `dev-gke-0-ro@<prefix>-prod-teams-iac-0.iam.gserviceaccount.com` | Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) |
 | `iac_operators` | `dev-web-0-ro@<prefix>-prod-teams-iac-0.iam.gserviceaccount.com` | Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) |
 
 With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. OS Login also requires Service Account User on the service account that a VM runs as. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
@@ -66,6 +68,7 @@ Each workload project also gets a state bucket there, named after the automation
 
 | Project | Read-write account | Read-only account | State bucket |
 | --- | --- | --- | --- |
+| `<prefix>-dev-gke-0` | `dev-gke-0-rw` | `dev-gke-0-ro` | `<prefix>-prod-teams-iac-0-dev-gke-0-state` |
 | `<prefix>-dev-web-0` | `dev-web-0-rw` | `dev-web-0-ro` | `<prefix>-prod-teams-iac-0-dev-web-0-state` |
 
 Each project's `automation_roles` in `local.projects` lists the roles of its two automation accounts on that project. The read-write account also gets Service Account User on each of the project's workload accounts, which it needs to create VMs and instance groups that run as them. See [Compute Engine IAM roles and permissions](https://docs.cloud.google.com/compute/docs/access/iam).
@@ -99,6 +102,9 @@ Each workload project gets three CI/CD accounts in the automation project, named
 
 | Account | Token subject | Impersonates | Runs |
 | --- | --- | --- | --- |
+| `dev-gke-0-cicd-pr` | `pull_request` | `dev-gke-0-ro` | Plans on pull requests |
+| `dev-gke-0-cicd-merge` | `ref:refs/heads/main` | `dev-gke-0-ro` | Plans on merges to `main` |
+| `dev-gke-0-cicd-apply` | `environment:dev-gke-0` | `dev-gke-0-rw` | Applies after approval in the `dev-gke-0` environment |
 | `dev-web-0-cicd-pr` | `pull_request` | `dev-web-0-ro` | Plans on pull requests |
 | `dev-web-0-cicd-merge` | `ref:refs/heads/main` | `dev-web-0-ro` | Plans on merges to `main` |
 | `dev-web-0-cicd-apply` | `environment:dev-web-0` | `dev-web-0-rw` | Applies after approval in the `dev-web-0` environment |
