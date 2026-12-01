@@ -37,6 +37,8 @@ The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCre
 
 Each workload project is attached as a service project to one host project of [`2-networking`](../2-networking/). On each of its subnets, its Google APIs service agent (`<project_number>@cloudservices.gserviceaccount.com`) and its read-write automation account get Compute Network User: managed instance groups create their VMs as the service agent, and the automation account creates instance templates and VMs there. See [Provision Shared VPC](https://docs.cloud.google.com/vpc/docs/provisioning-shared-vpc).
 
+In projects with the Kubernetes Engine API, the GKE service agent (`service-<project_number>@container-engine-robot.iam.gserviceaccount.com`) also gets Compute Network User on each of the project's subnets and Host Service Agent User (`roles/container.hostServiceAgentUser`) on the host project: GKE clusters in the project use the host project's network as this agent. See [Set up clusters with Shared VPC](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-shared-vpc).
+
 ### Tags
 
 Each project's `tag_values` in `local.projects` lists the Secure Tag values of [`0-org-setup`](../0-org-setup/#tags) that its VMs can carry. On each value, the project's read-write automation account and its Google APIs service agent get Tag User (`roles/resourcemanager.tagUser`). A managed instance group that tags its VMs needs the role for both: it checks the caller first and then the service agent, which creates the VMs. See [Create and manage tags](https://docs.cloud.google.com/resource-manager/docs/tags/tags-creating-and-managing).
