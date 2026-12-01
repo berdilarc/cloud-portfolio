@@ -32,7 +32,7 @@ resource "google_compute_network" "vpc" {
   auto_create_subnetworks = false
   routing_mode            = "GLOBAL"
 
-  depends_on = [google_project_service.host]
+  depends_on = [time_sleep.host]
 }
 
 resource "google_compute_subnetwork" "default" {
