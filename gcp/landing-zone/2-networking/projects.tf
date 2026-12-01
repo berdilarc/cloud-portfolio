@@ -38,10 +38,23 @@ resource "google_project_service" "host" {
   disable_on_destroy = false
 }
 
+# Enabled APIs take a while to work everywhere.
+resource "time_sleep" "host" {
+  for_each = local.host_projects
+
+  create_duration = "120s"
+
+  triggers = {
+    services = join(",", sort(var.host_project_services))
+  }
+
+  depends_on = [google_project_service.host]
+}
+
 resource "google_compute_shared_vpc_host_project" "host" {
   for_each = google_project.host
 
   project = each.value.project_id
 
-  depends_on = [google_project_service.host]
+  depends_on = [time_sleep.host]
 }
