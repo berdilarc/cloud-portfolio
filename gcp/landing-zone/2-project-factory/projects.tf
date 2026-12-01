@@ -55,6 +55,20 @@ resource "google_project_service" "workload" {
   disable_on_destroy = false
 }
 
+# Enabled APIs take a while to work everywhere and to create their service
+# agents.
+resource "time_sleep" "workload" {
+  for_each = local.projects
+
+  create_duration = "120s"
+
+  triggers = {
+    services = join(",", sort(each.value.services))
+  }
+
+  depends_on = [google_project_service.workload]
+}
+
 resource "google_project_iam_member" "group" {
   for_each = local.project_group_bindings
 
@@ -71,7 +85,7 @@ resource "google_service_account" "workload" {
   display_name = "Workload ${each.value.name}"
   description  = "Workload service account of the ${local.projects[each.value.project].project_id} project."
 
-  depends_on = [google_project_service.workload]
+  depends_on = [time_sleep.workload]
 }
 
 # OS Login requires Service Account User on the service account that a VM
@@ -90,7 +104,7 @@ resource "google_compute_shared_vpc_service_project" "workload" {
   host_project    = var.host_project_ids[each.value.shared_vpc_host]
   service_project = google_project.workload[each.key].project_id
 
-  depends_on = [google_project_service.workload]
+  depends_on = [time_sleep.workload]
 }
 
 # Managed instance groups create their VMs as the Google APIs service agent.
@@ -100,6 +114,8 @@ resource "google_compute_subnetwork_iam_member" "service_agent" {
   subnetwork = var.subnet_ids[local.projects[each.value.project].shared_vpc_host][each.value.subnet]
   role       = "roles/compute.networkUser"
   member     = "serviceAccount:${google_project.workload[each.value.project].number}@cloudservices.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
 }
 
 # Managed instance groups bind tags to their VMs as the caller and then as
@@ -110,4 +126,6 @@ resource "google_tags_tag_value_iam_member" "service_agent" {
   tag_value = var.tag_values[each.value.tag_value]
   role      = "roles/resourcemanager.tagUser"
   member    = "serviceAccount:${google_project.workload[each.value.project].number}@cloudservices.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
 }

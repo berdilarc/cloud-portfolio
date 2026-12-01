@@ -15,11 +15,19 @@ resource "google_project_service" "monitoring" {
   disable_on_destroy = false
 }
 
+resource "time_sleep" "monitoring" {
+  create_duration = "120s"
+
+  triggers = {
+    services = google_project_service.monitoring.service
+  }
+}
+
 resource "google_monitoring_monitored_project" "workload" {
   for_each = local.projects
 
   metrics_scope = google_project.monitoring.project_id
   name          = google_project.workload[each.key].project_id
 
-  depends_on = [google_project_service.monitoring]
+  depends_on = [time_sleep.monitoring]
 }
