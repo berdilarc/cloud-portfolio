@@ -27,8 +27,9 @@ locals {
 
       service_accounts = {
         gke-node = {
-          roles       = ["roles/container.defaultNodeServiceAccount"]
-          user_groups = []
+          roles            = ["roles/container.defaultNodeServiceAccount"]
+          repository_roles = ["roles/artifactregistry.reader"]
+          user_groups      = []
         }
       }
     }
@@ -63,8 +64,9 @@ locals {
 
       service_accounts = {
         web-vm = {
-          roles       = []
-          user_groups = ["developers"]
+          roles            = []
+          repository_roles = []
+          user_groups      = ["developers"]
         }
       }
     }
