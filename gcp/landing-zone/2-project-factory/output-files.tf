@@ -8,6 +8,7 @@ locals {
 
   tfvars = {
     for key, project in local.projects : local.automation_names[key] => {
+      network_id = var.network_ids[project.shared_vpc_host]
       project_id = google_project.workload[key].project_id
       resource_manager_tags = {
         for tag_value in project.tag_values : var.tag_keys[split("/", tag_value)[0]] => var.tag_values[tag_value]
