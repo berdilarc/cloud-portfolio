@@ -1,0 +1,40 @@
+name: project-gke-app
+
+on:
+  pull_request:
+    paths:
+      - gcp/projects/gke-app/**
+      - .github/workflows/terraform.yml
+      - .github/workflows/project-gke-app.yml
+      - mise.toml
+      - mise.lock
+      - "!gcp/projects/gke-app/**/*.md"
+  push:
+    branches:
+      - main
+    paths:
+      - gcp/projects/gke-app/**
+      - .github/workflows/terraform.yml
+      - .github/workflows/project-gke-app.yml
+      - mise.toml
+      - mise.lock
+      - "!gcp/projects/gke-app/**/*.md"
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation login to Google Cloud
+      pull-requests: write # plan summary comment
+    uses: ./.github/workflows/terraform.yml
+    with:
+      stage: dev-gke-0
+      working_directory: gcp/projects/gke-app
+      service_account_prefix: dev-gke-0
+      tfvars_files: dev-gke-0
+      cicd_project: prod-teams-iac-0
+    secrets:
+      domain: ${{ secrets.GCP_DOMAIN }}
