@@ -8,10 +8,13 @@ locals {
       folder          = "platform/dev"
       project_id      = "${var.prefix}-dev-gke-0"
       shared_vpc_host = "dev"
-      services        = ["compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
-      subnets         = ["us-east1/dev-default"]
-      tag_values      = []
-      group_roles     = {}
+
+      enable_container_repository = true
+
+      services    = ["artifactregistry.googleapis.com", "compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
+      subnets     = ["us-east1/dev-default"]
+      tag_values  = []
+      group_roles = {}
 
       automation_roles = {
         rw = [
@@ -34,9 +37,12 @@ locals {
       folder          = "platform/dev"
       project_id      = "${var.prefix}-dev-web-0"
       shared_vpc_host = "dev"
-      services        = ["compute.googleapis.com", "iam.googleapis.com"]
-      subnets         = ["us-east1/dev-default"]
-      tag_values      = ["firewall/http-server"]
+
+      enable_container_repository = false
+
+      services   = ["compute.googleapis.com", "iam.googleapis.com"]
+      subnets    = ["us-east1/dev-default"]
+      tag_values = ["firewall/http-server"]
 
       automation_roles = {
         rw = [
