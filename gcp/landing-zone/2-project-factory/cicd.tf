@@ -70,6 +70,25 @@ resource "google_service_account_iam_member" "cicd_workload_identity" {
   member             = "principal://iam.googleapis.com/${local.workload_identity_pool}/subject/${each.value.subject}"
 }
 
+resource "google_service_account" "cicd_image" {
+  for_each = local.container_repository_projects
+
+  project      = google_project.automation.project_id
+  account_id   = "${local.automation_names[each.key]}-cicd-image"
+  display_name = "${each.key} CI/CD (image push)"
+  description  = "Pushes the container images of the ${local.projects[each.key].project_id} project on merges to main."
+
+  depends_on = [time_sleep.automation]
+}
+
+resource "google_service_account_iam_member" "cicd_image_workload_identity" {
+  for_each = local.container_repository_projects
+
+  service_account_id = google_service_account.cicd_image[each.key].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principal://iam.googleapis.com/${local.workload_identity_pool}/subject/${local.github_subject_prefix}:ref:refs/heads/main"
+}
+
 resource "google_storage_bucket" "cicd_plans" {
   name                        = "${google_project.automation.project_id}-cicd-plans"
   project                     = google_project.automation.project_id
@@ -131,4 +150,14 @@ resource "google_service_account_iam_member" "cicd_impersonation" {
   service_account_id = google_service_account.automation[each.value.automation_account].name
   role               = "roles/iam.serviceAccountTokenCreator"
   member             = google_service_account.cicd[each.key].member
+}
+
+resource "google_artifact_registry_repository_iam_member" "cicd_image" {
+  for_each = local.container_repository_projects
+
+  project    = google_artifact_registry_repository.container[each.key].project
+  location   = google_artifact_registry_repository.container[each.key].location
+  repository = google_artifact_registry_repository.container[each.key].name
+  role       = "roles/artifactregistry.writer"
+  member     = google_service_account.cicd_image[each.key].member
 }
