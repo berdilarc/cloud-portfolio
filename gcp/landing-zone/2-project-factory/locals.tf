@@ -8,12 +8,17 @@ locals {
       folder           = "platform/dev"
       project_id       = "${var.prefix}-dev-gke-0"
       shared_vpc_host  = "dev"
-      services         = ["compute.googleapis.com", "container.googleapis.com"]
+      services         = ["compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
       subnets          = ["us-east1/dev-default"]
       tag_values       = []
       automation_roles = {}
       group_roles      = {}
-      service_accounts = {}
+
+      service_accounts = {
+        gke-node = {
+          user_groups = []
+        }
+      }
     }
 
     dev-web = {
