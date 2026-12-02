@@ -40,6 +40,20 @@ locals {
       ]
     ]) : "${user.service_account} ${user.group}" => user
   }
+
+  service_account_project_bindings = {
+    for binding in flatten([
+      for key, project in local.projects : [
+        for name, service_account in project.service_accounts : [
+          for role in service_account.roles : {
+            project         = key
+            service_account = "${key} ${name}"
+            role            = role
+          }
+        ]
+      ]
+    ]) : "${binding.service_account} ${binding.role}" => binding
+  }
 }
 
 resource "google_project" "workload" {
@@ -79,6 +93,14 @@ resource "google_project_iam_member" "group" {
   project = google_project.workload[each.value.project].project_id
   role    = each.value.role
   member  = local.group_members[each.value.group]
+}
+
+resource "google_project_iam_member" "service_account" {
+  for_each = local.service_account_project_bindings
+
+  project = google_project.workload[each.value.project].project_id
+  role    = each.value.role
+  member  = google_service_account.workload[each.value.service_account].member
 }
 
 resource "google_service_account" "workload" {
