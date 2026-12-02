@@ -90,6 +90,7 @@ The stage writes `tfvars/2-networking.auto.tfvars.json` to the `outputs` bucket,
 | Variable | Contents |
 | --- | --- |
 | `host_project_ids` | Project ID of each host project, keyed by `hub`, `dev`, and `prod` |
+| `network_ids` | VPC network IDs, as `projects/<project>/global/networks/<name>`, keyed by `hub`, `dev`, and `prod` |
 | `subnet_ids` | Subnet IDs, as `projects/<project>/regions/<region>/subnetworks/<name>`, keyed by `hub`, `dev`, and `prod`, then by `<region>/<name>` |
 
 `0-org-setup` gives the stage's accounts access to this object only, so the stage can't change another stage's files.
