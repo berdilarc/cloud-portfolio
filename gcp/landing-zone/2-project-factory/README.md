@@ -124,6 +124,12 @@ Each workload project gets three CI/CD accounts in the automation project, named
 | `dev-web-0-cicd-merge` | `ref:refs/heads/main` | `dev-web-0-ro` | Plans on merges to `main` |
 | `dev-web-0-cicd-apply` | `environment:dev-web-0` | `dev-web-0-rw` | Applies after approval in the `dev-web-0` environment |
 
+Each project with a container repository also gets an image push account, such as `dev-gke-0-cicd-image`, in the automation project. Its Workload Identity User covers the `ref:refs/heads/main` subject only, so only workflow runs on `main` sign in as it. The account gets Artifact Registry Writer (`roles/artifactregistry.writer`) on the project's `containers` repository and nothing else: it pushes images but can't delete them or change the repository. See [Access control with IAM](https://docs.cloud.google.com/artifact-registry/docs/access-control).
+
+| Account | Token subject | Role | Runs |
+| --- | --- | --- | --- |
+| `dev-gke-0-cicd-image` | `ref:refs/heads/main` | Artifact Registry Writer on `containers` | Image builds on merges to `main` |
+
 The merge plan goes to a `cicd-plans` bucket in the automation project, `<prefix>-prod-teams-iac-0-cicd-plans`, which keeps no versions or soft-deleted objects and deletes objects after 7 days. Each workload project gets a managed folder there, such as `dev-web-0/`. On its folder, the merge account gets Storage Object Creator (`roles/storage.objectCreator`), so it can write new plans but not overwrite them, and the apply account gets Storage Object Viewer. See [Use IAM with managed folders](https://docs.cloud.google.com/storage/docs/access-control/using-iam-for-managed-folders).
 
 ### Monitoring project
