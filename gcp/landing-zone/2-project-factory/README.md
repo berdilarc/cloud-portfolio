@@ -20,7 +20,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 
 | Project | Folder | APIs | Shared VPC host | Subnets | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| `<prefix>-dev-gke-0` | Teams/Platform/Development | Compute Engine, Kubernetes Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | GKE app |
+| `<prefix>-dev-gke-0` | Teams/Platform/Development | Artifact Registry, Compute Engine, Kubernetes Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | GKE app |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
 Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, its output files, its CI/CD accounts, and its membership in the metrics scope.
@@ -35,6 +35,14 @@ Each key of a project's `service_accounts` is a workload account: a service acco
 Kubernetes Engine Default Node Service Account holds the permissions that GKE nodes need to write logs and metrics. See [Service accounts in GKE](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/service-accounts).
 
 The projects are linked to `billing_account`. The `compute.skipDefaultNetworkCreation` organization policy of `0-org-setup` stops the default network. Removing an API from a project's list stops Terraform from managing it but leaves it enabled. A newly enabled API can take a while to work everywhere and to create its service agents, so Terraform waits two minutes after enabling the APIs of any project of this stage, the automation and monitoring projects included, before it creates the resources that use them.
+
+### Container repositories
+
+A project whose `enable_container_repository` is `true` in `local.projects` gets a Docker repository in Artifact Registry, named `containers`, in `region`. Its images are addressed as `<region>-docker.pkg.dev/<project-id>/containers/<image>`. Tags are immutable: a pushed tag can't be moved to another image or deleted, so each image is pushed under a new tag. See [Create standard repositories](https://docs.cloud.google.com/artifact-registry/docs/repositories/create-repos).
+
+| Project | Repository |
+| --- | --- |
+| `<prefix>-dev-gke-0` | `containers` |
 
 ### Shared VPC
 
