@@ -16,6 +16,7 @@ locals {
 
       service_accounts = {
         gke-node = {
+          roles       = ["roles/container.defaultNodeServiceAccount"]
           user_groups = []
         }
       }
@@ -48,6 +49,7 @@ locals {
 
       service_accounts = {
         web-vm = {
+          roles       = []
           user_groups = ["developers"]
         }
       }
