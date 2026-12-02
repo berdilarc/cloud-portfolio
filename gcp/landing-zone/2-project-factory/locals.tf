@@ -5,14 +5,22 @@ locals {
 
   projects = {
     dev-gke = {
-      folder           = "platform/dev"
-      project_id       = "${var.prefix}-dev-gke-0"
-      shared_vpc_host  = "dev"
-      services         = ["compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
-      subnets          = ["us-east1/dev-default"]
-      tag_values       = []
-      automation_roles = {}
-      group_roles      = {}
+      folder          = "platform/dev"
+      project_id      = "${var.prefix}-dev-gke-0"
+      shared_vpc_host = "dev"
+      services        = ["compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
+      subnets         = ["us-east1/dev-default"]
+      tag_values      = []
+      group_roles     = {}
+
+      automation_roles = {
+        rw = [
+          "roles/container.clusterAdmin",
+        ]
+        ro = [
+          "roles/container.clusterViewer",
+        ]
+      }
 
       service_accounts = {
         gke-node = {
