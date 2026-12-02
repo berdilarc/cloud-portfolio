@@ -107,7 +107,7 @@ The stage writes the files that each workload project's Terraform needs to an `o
 | --- | --- |
 | `providers/<name>-providers.tf` | gcs backend on the project's state bucket and `google` provider, both impersonating its read-write automation account |
 | `providers/<name>-ro-providers.tf` | The same for the read-only account |
-| `tfvars/<name>.auto.tfvars.json` | `project_id`, `resource_manager_tags`, `service_accounts` (workload account emails), and `subnet_ids` (keyed by `<region>/<name>`) |
+| `tfvars/<name>.auto.tfvars.json` | `network_id` (the Shared VPC network), `project_id`, `resource_manager_tags`, `service_accounts` (workload account emails), and `subnet_ids` (keyed by `<region>/<name>`) |
 
 `resource_manager_tags` maps the tag key of each of the project's tag values to the value, as `tagKeys/<number>` to `tagValues/<number>`: the form of the `resource_manager_tags` argument of VMs and instance templates. See [google_compute_instance_template](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance_template). A workload copies the files it needs into its directory; they hold identifiers, so `.gitignore` keeps them out of the repository. `iac-pf-ro` can read them through the `storage_viewer` custom role.
 
@@ -148,7 +148,7 @@ The merge plan goes to a `cicd-plans` bucket in the automation project, `<prefix
 
 `prefix`, `billing_account`, `domain`, `github_repository`, `github_repository_id`, and `github_repository_owner_id` come from `TF_VAR_*` environment variables. See [Configuration](../README.md#configuration). `region` and `groups` are set in `terraform.tfvars`. `groups` holds the group names without the domain; the stage adds `@<domain>`.
 
-`custom_roles`, `folder_ids`, `service_accounts`, `tag_keys`, `tag_values`, and `workload_identity_provider` come from the `0-org-setup` tfvars file, and `host_project_ids` and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
+`custom_roles`, `folder_ids`, `service_accounts`, `tag_keys`, `tag_values`, and `workload_identity_provider` come from the `0-org-setup` tfvars file, and `host_project_ids`, `network_ids`, and `subnet_ids` from the `2-networking` tfvars file. The `0-org-setup` file holds more values than the stage declares, so Terraform warns about the undeclared ones. See [Values for undeclared variables](https://developer.hashicorp.com/terraform/language/values/variables).
 
 ## Running
 
