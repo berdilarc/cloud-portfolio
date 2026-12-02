@@ -41,6 +41,20 @@ locals {
     ]) : "${user.service_account} ${user.group}" => user
   }
 
+  service_account_repository_bindings = {
+    for binding in flatten([
+      for key, project in local.projects : [
+        for name, service_account in project.service_accounts : [
+          for role in service_account.repository_roles : {
+            project         = key
+            service_account = "${key} ${name}"
+            role            = role
+          }
+        ]
+      ]
+    ]) : "${binding.service_account} ${binding.role}" => binding
+  }
+
   service_account_project_bindings = {
     for binding in flatten([
       for key, project in local.projects : [
@@ -178,4 +192,15 @@ resource "google_tags_tag_value_iam_member" "service_agent" {
   member    = "serviceAccount:${google_project.workload[each.value.project].number}@cloudservices.gserviceaccount.com"
 
   depends_on = [time_sleep.workload]
+}
+
+# GKE nodes pull images as the service account that they run as.
+resource "google_artifact_registry_repository_iam_member" "service_account" {
+  for_each = local.service_account_repository_bindings
+
+  project    = google_artifact_registry_repository.container[each.value.project].project
+  location   = google_artifact_registry_repository.container[each.value.project].location
+  repository = google_artifact_registry_repository.container[each.value.project].name
+  role       = each.value.role
+  member     = google_service_account.workload[each.value.service_account].member
 }
