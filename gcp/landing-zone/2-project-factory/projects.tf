@@ -190,6 +190,32 @@ resource "google_tags_tag_value_iam_member" "service_agent" {
   depends_on = [time_sleep.workload]
 }
 
+# GKE binds tags to the nodes that it creates as the GKE service agent, and
+# holds each tag value so that it can't be deleted while nodes use it.
+resource "google_tags_tag_value_iam_member" "gke_service_agent" {
+  for_each = {
+    for key, pair in local.project_tag_values : key => pair if contains(local.gke_projects, pair.project)
+  }
+
+  tag_value = var.tag_values[each.value.tag_value]
+  role      = "roles/resourcemanager.tagUser"
+  member    = "serviceAccount:service-${google_project.workload[each.value.project].number}@container-engine-robot.iam.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
+}
+
+resource "google_tags_tag_value_iam_member" "gke_service_agent_hold" {
+  for_each = {
+    for key, pair in local.project_tag_values : key => pair if contains(local.gke_projects, pair.project)
+  }
+
+  tag_value = var.tag_values[each.value.tag_value]
+  role      = "roles/resourcemanager.tagHoldAdmin"
+  member    = "serviceAccount:service-${google_project.workload[each.value.project].number}@container-engine-robot.iam.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
+}
+
 # GKE nodes pull images as the service account that they run as.
 resource "google_artifact_registry_repository_iam_member" "service_account" {
   for_each = local.service_account_repository_bindings
