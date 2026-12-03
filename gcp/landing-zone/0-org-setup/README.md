@@ -58,6 +58,13 @@ The later stages' accounts get these roles on the value:
 
 The roles are granted on the value itself: tag values inherit IAM from their key and the organization, not from folders, so the stages' folder roles don't reach them.
 
+The `2-project-factory` accounts also get roles on the key:
+
+| Account | Role | Lets the stage |
+| --- | --- | --- |
+| `iac-pf-rw` | Tag Key IAM Admin (custom) | Grant read access to the key to the GKE projects, whose clusters read it before binding a value to their nodes |
+| `iac-pf-ro` | Tag Viewer with IAM (custom) | Read those grants |
+
 ### Projects
 
 Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/decisions/0001-name-resources-with-prefix-environment-purpose-counter.md). Each project's display name equals its project ID.
@@ -148,7 +155,7 @@ The `2-project-factory` accounts get [FAST's project factory roles](https://gith
 | `iac-pf-ro` | Teams folder | Viewer, Folder Viewer, and Tag Viewer |
 | `iac-pf-ro` | Networking folder | Compute Viewer and Project IAM Viewer (custom) |
 
-The accounts' roles on the `firewall/http-server` tag value are in [Tags](#tags).
+The accounts' roles on the `firewall` tag key and its `http-server` value are in [Tags](#tags).
 
 The Project IAM Admin binding has a [condition on the roles it grants](https://docs.cloud.google.com/iam/docs/setting-limits-on-granting-roles): in the Networking folder's projects, `iac-pf-rw` can grant and revoke only Compute Network User, Composer Shared VPC Agent, Kubernetes Engine Host Service Agent User, and Serverless VPC Access User.
 
@@ -173,6 +180,7 @@ The custom roles are defined on the organization:
 | `projectIamViewer` | Project IAM Viewer | Reading projects with their IAM policies, and the policy bindings that apply to them |
 | `serviceProjectNetworkAdmin` | Service Project Network Admin | Attaching service projects to Shared VPC host projects, managing subnet IAM policies, peering with networks, and binding private DNS zones to networks |
 | `storageViewer` | Storage Viewer with IAM | Reading buckets, managed folders, and objects with their IAM policies, bucket tags, object insights, and multipart uploads |
+| `tagKeyIamAdmin` | Tag Key IAM Admin | Reading tag keys and managing their IAM policies, without changing or deleting the keys |
 | `tagValueIamAdmin` | Tag Value IAM Admin | Reading tag values and managing their IAM policies, without changing or deleting the values |
 | `tagViewer` | Tag Viewer with IAM | Reading tag keys and tag values with their IAM policies, and tag holds |
 
