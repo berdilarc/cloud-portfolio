@@ -94,12 +94,12 @@ Each project's `automation_roles` in `local.projects` lists the roles of its two
 
 | Project | Account | Roles |
 | --- | --- | --- |
-| `<prefix>-dev-gke-0` | `dev-gke-0-rw` | Kubernetes Engine Cluster Admin (`roles/container.clusterAdmin`) |
-| `<prefix>-dev-gke-0` | `dev-gke-0-ro` | Kubernetes Engine Cluster Viewer (`roles/container.clusterViewer`) |
+| `<prefix>-dev-gke-0` | `dev-gke-0-rw` | Compute Viewer (`roles/compute.viewer`), Kubernetes Engine Cluster Admin (`roles/container.clusterAdmin`) |
+| `<prefix>-dev-gke-0` | `dev-gke-0-ro` | Compute Viewer (`roles/compute.viewer`), Kubernetes Engine Cluster Viewer (`roles/container.clusterViewer`) |
 | `<prefix>-dev-web-0` | `dev-web-0-rw` | Compute Instance Admin (v1) (`roles/compute.instanceAdmin.v1`), Compute Load Balancer Admin (`roles/compute.loadBalancerAdmin`) |
 | `<prefix>-dev-web-0` | `dev-web-0-ro` | Compute Viewer (`roles/compute.viewer`) |
 
-Compute Instance Admin (v1) manages VMs, instance templates, instance groups, and autoscalers, but it can't create health checks; Compute Load Balancer Admin manages health checks and load balancers. Kubernetes Engine Cluster Admin creates, updates, and deletes clusters and their node pools, but it can't read or change the Kubernetes objects inside them. See [GKE IAM roles](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/iam).
+Compute Instance Admin (v1) manages VMs, instance templates, instance groups, and autoscalers, but it can't create health checks; Compute Load Balancer Admin manages health checks and load balancers. Kubernetes Engine Cluster Admin creates, updates, and deletes clusters and their node pools, but it can't read or change the Kubernetes objects inside them. Both `dev-gke-0` accounts also get Compute Viewer because the Google provider lists the project's instance group managers when it reads a cluster's node pools, which needs `compute.instanceGroupManagers.list`. See [GKE IAM roles](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/iam).
 
 On each read-only account, the `iac_operators` group and `iac-agent` of `0-org-setup` get Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`), so they can run local plans as it. On the read-write accounts, only the CI/CD apply accounts get that role. See [Service account impersonation](https://docs.cloud.google.com/iam/docs/service-account-impersonation).
 
