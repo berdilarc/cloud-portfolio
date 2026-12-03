@@ -89,6 +89,25 @@ resource "google_service_account_iam_member" "cicd_image_workload_identity" {
   member             = "principal://iam.googleapis.com/${local.workload_identity_pool}/subject/${local.github_subject_prefix}:ref:refs/heads/main"
 }
 
+resource "google_service_account" "cicd_deploy" {
+  for_each = local.gke_projects
+
+  project      = google_project.automation.project_id
+  account_id   = "${local.automation_names[each.key]}-cicd-deploy"
+  display_name = "${each.key} CI/CD (deploy)"
+  description  = "Deploys the Kubernetes manifests to the GKE clusters of the ${local.projects[each.key].project_id} project after approval in the ${local.automation_names[each.key]} environment."
+
+  depends_on = [time_sleep.automation]
+}
+
+resource "google_service_account_iam_member" "cicd_deploy_workload_identity" {
+  for_each = local.gke_projects
+
+  service_account_id = google_service_account.cicd_deploy[each.key].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principal://iam.googleapis.com/${local.workload_identity_pool}/subject/${local.github_subject_prefix}:environment:${local.automation_names[each.key]}"
+}
+
 resource "google_storage_bucket" "cicd_plans" {
   name                        = "${google_project.automation.project_id}-cicd-plans"
   project                     = google_project.automation.project_id
@@ -160,4 +179,12 @@ resource "google_artifact_registry_repository_iam_member" "cicd_image" {
   repository = google_artifact_registry_repository.container[each.key].name
   role       = "roles/artifactregistry.writer"
   member     = google_service_account.cicd_image[each.key].member
+}
+
+resource "google_project_iam_member" "cicd_deploy" {
+  for_each = local.gke_projects
+
+  project = google_project.workload[each.key].project_id
+  role    = "roles/container.developer"
+  member  = google_service_account.cicd_deploy[each.key].member
 }

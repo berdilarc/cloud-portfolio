@@ -64,12 +64,15 @@ People get roles on the workload projects only through the Cloud Identity groups
 
 | Group | Resource | Roles |
 | --- | --- | --- |
+| `developers` | `<prefix>-dev-gke-0` | Kubernetes Engine Viewer (`roles/container.viewer`) |
 | `developers` | `<prefix>-dev-web-0` | Compute OS Login (`roles/compute.osLogin`), IAP-secured Tunnel User (`roles/iap.tunnelResourceAccessor`) |
 | `developers` | `web-vm@<prefix>-dev-web-0.iam.gserviceaccount.com` | Service Account User (`roles/iam.serviceAccountUser`) |
 | `iac_operators` | `dev-gke-0-ro@<prefix>-prod-teams-iac-0.iam.gserviceaccount.com` | Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) |
 | `iac_operators` | `dev-web-0-ro@<prefix>-prod-teams-iac-0.iam.gserviceaccount.com` | Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) |
 
 With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. OS Login also requires Service Account User on the service account that a VM runs as. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
+
+In GKE projects, developers read the clusters and the Kubernetes objects in them, such as nodes, Pods, Services, and events, but can't change them or read Secrets and container logs. See [GKE IAM roles](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/iam).
 
 ### Automation project
 
@@ -129,6 +132,12 @@ Each project with a container repository also gets an image push account, such a
 | Account | Token subject | Role | Runs |
 | --- | --- | --- | --- |
 | `dev-gke-0-cicd-image` | `ref:refs/heads/main` | Artifact Registry Writer on `containers` | Image builds on merges to `main` |
+
+Each project with the Kubernetes Engine API also gets a deploy account, such as `dev-gke-0-cicd-deploy`, in the automation project. Its Workload Identity User covers the project's environment subject, the same one as the apply account, so only jobs approved in that environment sign in as it. The account gets Kubernetes Engine Developer (`roles/container.developer`) on the project: it reaches the project's clusters through their DNS-based endpoints and creates, updates, and deletes Kubernetes objects in them, but can't change the clusters themselves. See [GKE IAM roles](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/iam) and [Customize your network isolation](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/latest/network-isolation).
+
+| Account | Token subject | Role | Runs |
+| --- | --- | --- | --- |
+| `dev-gke-0-cicd-deploy` | `environment:dev-gke-0` | Kubernetes Engine Developer on `<prefix>-dev-gke-0` | Deploys after approval in the `dev-gke-0` environment |
 
 The merge plan goes to a `cicd-plans` bucket in the automation project, `<prefix>-prod-teams-iac-0-cicd-plans`, which keeps no versions or soft-deleted objects and deletes objects after 7 days. Each workload project gets a managed folder there, such as `dev-web-0/`. On its folder, the merge account gets Storage Object Creator (`roles/storage.objectCreator`), so it can write new plans but not overwrite them, and the apply account gets Storage Object Viewer. See [Use IAM with managed folders](https://docs.cloud.google.com/storage/docs/access-control/using-iam-for-managed-folders).
 

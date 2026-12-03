@@ -11,10 +11,9 @@ locals {
 
       enable_container_repository = true
 
-      services    = ["artifactregistry.googleapis.com", "compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
-      subnets     = ["us-east1/dev-default"]
-      tag_values  = []
-      group_roles = {}
+      services   = ["artifactregistry.googleapis.com", "compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
+      subnets    = ["us-east1/dev-default"]
+      tag_values = []
 
       automation_roles = {
         rw = [
@@ -22,6 +21,12 @@ locals {
         ]
         ro = [
           "roles/container.clusterViewer",
+        ]
+      }
+
+      group_roles = {
+        developers = [
+          "roles/container.viewer",
         ]
       }
 
@@ -74,6 +79,10 @@ locals {
 
   container_repository_projects = toset([
     for key, project in local.projects : key if project.enable_container_repository
+  ])
+
+  gke_projects = toset([
+    for key, project in local.projects : key if contains(project.services, "container.googleapis.com")
   ])
 
   project_service_accounts = {

@@ -1,8 +1,4 @@
 locals {
-  gke_projects = toset([
-    for key, project in local.projects : key if contains(project.services, "container.googleapis.com")
-  ])
-
   project_services = {
     for pair in flatten([
       for key, project in local.projects : [
