@@ -11,10 +11,9 @@ locals {
 
       enable_container_repository = true
 
-      services    = ["artifactregistry.googleapis.com", "compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
-      subnets     = ["us-east1/dev-default"]
-      tag_values  = []
-      group_roles = {}
+      services   = ["artifactregistry.googleapis.com", "compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com"]
+      subnets    = ["us-east1/dev-default"]
+      tag_values = []
 
       automation_roles = {
         rw = [
@@ -22,6 +21,12 @@ locals {
         ]
         ro = [
           "roles/container.clusterViewer",
+        ]
+      }
+
+      group_roles = {
+        developers = [
+          "roles/container.viewer",
         ]
       }
 
