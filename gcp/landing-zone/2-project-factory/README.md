@@ -20,7 +20,7 @@ Project IDs are built from `prefix` as described in [ADR 0001](../../../docs/dec
 
 | Project | Folder | APIs | Shared VPC host | Subnets | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| `<prefix>-dev-gke-0` | Teams/Platform/Development | Artifact Registry, Compute Engine, Kubernetes Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | GKE app |
+| `<prefix>-dev-gke-0` | Teams/Platform/Development | Artifact Registry, Compute Engine, Kubernetes Engine, IAM, Cloud Logging | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | GKE app |
 | `<prefix>-dev-web-0` | Teams/Platform/Development | Compute Engine, IAM | `<prefix>-dev-net-spoke-0` | `us-east1/dev-default` | Web tier |
 
 Each entry of `local.projects` in `locals.tf` is one workload project. Adding an entry also creates the project's workload accounts, its Shared VPC attachment and subnet grants, its tag grants, its group roles, its automation accounts with their roles, its state bucket, its output files, its CI/CD accounts, and its membership in the metrics scope.
@@ -64,7 +64,7 @@ People get roles on the workload projects only through the Cloud Identity groups
 
 | Group | Resource | Roles |
 | --- | --- | --- |
-| `developers` | `<prefix>-dev-gke-0` | Kubernetes Engine Viewer (`roles/container.viewer`) |
+| `developers` | `<prefix>-dev-gke-0` | Kubernetes Engine Viewer (`roles/container.viewer`), Logs Viewer (`roles/logging.viewer`) |
 | `developers` | `<prefix>-dev-web-0` | Compute OS Login (`roles/compute.osLogin`), IAP-secured Tunnel User (`roles/iap.tunnelResourceAccessor`) |
 | `developers` | `web-vm@<prefix>-dev-web-0.iam.gserviceaccount.com` | Service Account User (`roles/iam.serviceAccountUser`) |
 | `iac_operators` | `dev-gke-0-ro@<prefix>-prod-teams-iac-0.iam.gserviceaccount.com` | Service Account Token Creator (`roles/iam.serviceAccountTokenCreator`) |
@@ -72,7 +72,7 @@ People get roles on the workload projects only through the Cloud Identity groups
 
 With these roles, developers connect to the project's VMs over SSH through IAP TCP forwarding and sign in through OS Login as users without administrator rights. OS Login also requires Service Account User on the service account that a VM runs as. See [Set up OS Login](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin) and [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding).
 
-In GKE projects, developers read the clusters and the Kubernetes objects in them, such as nodes, Pods, Services, and events, but can't change them or read Secrets and container logs. See [GKE IAM roles](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/iam).
+In GKE projects, developers read the clusters and the Kubernetes objects in them, such as nodes, Pods, Services, and events, but can't change them or read Secrets. Kubernetes Engine Viewer doesn't cover `kubectl logs`, so developers read container logs in Cloud Logging, which collects a cluster's logs only while the project has the Cloud Logging API. See [GKE IAM roles](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/iam) and [Troubleshoot missing logs in GKE](https://docs.cloud.google.com/kubernetes-engine/docs/troubleshooting/logging).
 
 ### Automation project
 
