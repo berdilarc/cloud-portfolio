@@ -21,6 +21,32 @@ The tag and the version that the server reports are the commit SHA. The reposito
 
 The final image is [distroless](https://github.com/GoogleContainerTools/distroless) `static-debian13:nonroot`: the server binary only, with no shell or package manager, run as a non-root user.
 
+## Kubernetes
+
+`k8s/` holds the manifests for the `apps` cluster of [`gke-app`](../../gcp/projects/gke-app/), all in the `hello` namespace:
+
+| Kind | Name | Settings |
+| --- | --- | --- |
+| Namespace | `hello` | |
+| Deployment | `hello` | 2 replicas; requests of 50m CPU and 64 MiB memory, with a 64 MiB memory limit; readiness and liveness probes on `/healthz`; non-root, read-only root filesystem, no Linux capabilities |
+| Service | `hello` | Port 80 to the Pods' port 8080 |
+| Gateway | `hello` | Class `gke-l7-global-external-managed`, a global external Application Load Balancer, with an HTTP listener on port 80 |
+| HTTPRoute | `hello` | Sends all requests on the Gateway to the Service |
+
+Autopilot bills and schedules Pods by their requests, and without requests it assumes 0.5 vCPU and 2 GiB of memory per Pod. See [Resource requests in Autopilot](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests). The load balancer sends health checks and traffic straight to the Pods; the Gateway's default health check is `GET /` on the serving port. See [Gateway API in GKE](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api).
+
+## Deployment
+
+On merges to `main`, after the image job, the `deploy` job of the workflow waits for approval in the `dev-gke-0` environment and signs in as the deploy account of [`2-project-factory`](../../gcp/landing-zone/2-project-factory/README.md#cicd-accounts). It gets credentials for the cluster's DNS-based endpoint, pins the image by digest with `kustomize edit set image`, applies `k8s/`, and waits for the rollout. Pull requests only check that the manifests render.
+
+To reach the app, read the Gateway's address and send a request to it. The load balancer takes a few minutes to start after the first deployment:
+
+```sh
+gcloud container clusters get-credentials apps --location us-east1 --project $TF_VAR_prefix-dev-gke-0 --dns-endpoint
+kubectl get gateway hello --namespace hello
+curl http://<address>/
+```
+
 ## Running locally
 
 ```sh
