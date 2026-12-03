@@ -72,12 +72,14 @@ Each VPC has the same ingress rules. The allow rules live in one [hierarchical f
 
 | Rule | Kind | Priority | Action | Targets | Sources | Protocols and ports | Logging |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `allow-healthchecks` | Hierarchical | 1001 | Allow | VMs tagged `firewall/http-server` | [Health check probe ranges](https://docs.cloud.google.com/load-balancing/docs/health-check-concepts#ip-ranges) and [Application Load Balancer request ranges](https://docs.cloud.google.com/load-balancing/docs/https#firewall-rules) | TCP 22, 80, and 443 | Off |
+| `allow-healthchecks` | Hierarchical | 1001 | Allow | VMs tagged `firewall/http-server` | [Health check probe ranges](https://docs.cloud.google.com/load-balancing/docs/health-check-concepts#ip-ranges) and [Application Load Balancer request ranges](https://docs.cloud.google.com/load-balancing/docs/https#firewall-rules) | TCP 22, 80, 443, and 8080 | Off |
 | `allow-ssh-from-iap` | Hierarchical | 1002 | Allow | All VMs | `35.235.240.0/20`, the [IAP TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding) range | TCP 22 | On |
 | `allow-icmp` | Hierarchical | 1003 | Allow | All VMs | `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16` | ICMP | Off |
 | `ingress-default-deny` | VPC | 65535 | Deny | All VMs | `0.0.0.0/0` | All | On |
 
 `firewall/http-server` is an organization-scoped [Secure Tag](https://docs.cloud.google.com/firewall/docs/tags-firewalls-overview) created by `0-org-setup`, which passes its ID in `tag_values`. Hierarchical rules accept only tags whose purpose data is the organization, not a single VPC network. A VM gets the health check rule only when the value is bound to it, which takes Tag User on the value and a tag binding permission on the VM, so a workload can't make itself a target by editing its own VM. The stage's read-write account holds Tag User on the value to use it in rules.
+
+GKE nodes get the rule when their cluster binds the value to them. Container-native load balancing sends health checks and traffic straight to Pod IP addresses, which are alias IP ranges of the node, and a rule's targets cover those ranges too. So the rule also opens TCP 8080, the port the apps serve on. See [Container-native load balancing](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/container-native-load-balancing) and [VPC firewall rules](https://docs.cloud.google.com/firewall/docs/firewalls).
 
 Hierarchical policies are [evaluated](https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order) before any VPC firewall rule, and a matching allow rule ends the evaluation. Traffic that no policy rule matches goes on to the VPC rules, where `ingress-default-deny` blocks it.
 
