@@ -54,7 +54,7 @@ In projects with the Kubernetes Engine API, the GKE service agent (`service-<pro
 
 Each project's `tag_values` in `local.projects` lists the Secure Tag values of [`0-org-setup`](../0-org-setup/#tags) that its VMs can carry. On each value, the project's read-write automation account and its Google APIs service agent get Tag User (`roles/resourcemanager.tagUser`). A managed instance group that tags its VMs needs the role for both: it checks the caller first and then the service agent, which creates the VMs. See [Create and manage tags](https://docs.cloud.google.com/resource-manager/docs/tags/tags-creating-and-managing).
 
-In projects with the Kubernetes Engine API, the GKE service agent also gets Tag User and Tag Hold Administrator (`roles/resourcemanager.tagHoldAdmin`) on each value: GKE binds the tags to the nodes that it creates as this agent and holds each value so that it can't be deleted while nodes use it. See [Selectively enforce firewall policies in GKE](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/tags-firewall-policies).
+In projects with the Kubernetes Engine API, the GKE service agent also gets Tag User and Tag Hold Administrator (`roles/resourcemanager.tagHoldAdmin`) on each value: GKE binds the tags to the nodes that it creates as this agent and holds each value so that it can't be deleted while nodes use it. GKE also reads the tag keys before it binds their values, so in these projects the GKE service agent and the Google APIs service agent get Tag Viewer (`roles/resourcemanager.tagViewer`) on the key of each value. See [Selectively enforce firewall policies in GKE](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/tags-firewall-policies).
 
 | Project | Tag values |
 | --- | --- |
