@@ -31,6 +31,10 @@ resource "google_container_cluster" "apps" {
     services_secondary_range_name = "services"
   }
 
+  node_pool_auto_config {
+    resource_manager_tags = var.resource_manager_tags
+  }
+
   private_cluster_config {
     enable_private_nodes = true
   }
