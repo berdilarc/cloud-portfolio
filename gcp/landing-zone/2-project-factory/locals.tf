@@ -76,6 +76,10 @@ locals {
     for key, project in local.projects : key if project.enable_container_repository
   ])
 
+  gke_projects = toset([
+    for key, project in local.projects : key if contains(project.services, "container.googleapis.com")
+  ])
+
   project_service_accounts = {
     for account in flatten([
       for key, project in local.projects : [
