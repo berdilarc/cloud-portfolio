@@ -1,4 +1,15 @@
 locals {
+  gke_project_tag_keys = {
+    for pair in distinct(flatten([
+      for key in local.gke_projects : [
+        for tag_value in local.projects[key].tag_values : {
+          project = key
+          tag_key = split("/", tag_value)[0]
+        }
+      ]
+    ])) : "${pair.project} ${pair.tag_key}" => pair
+  }
+
   project_services = {
     for pair in flatten([
       for key, project in local.projects : [
@@ -212,6 +223,28 @@ resource "google_tags_tag_value_iam_member" "gke_service_agent_hold" {
   tag_value = var.tag_values[each.value.tag_value]
   role      = "roles/resourcemanager.tagHoldAdmin"
   member    = "serviceAccount:service-${google_project.workload[each.value.project].number}@container-engine-robot.iam.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
+}
+
+# GKE reads the keys of the tags before it binds them to nodes. The GKE docs
+# give both service agents access to the keys.
+resource "google_tags_tag_key_iam_member" "gke_service_agent" {
+  for_each = local.gke_project_tag_keys
+
+  tag_key = var.tag_keys[each.value.tag_key]
+  role    = "roles/resourcemanager.tagViewer"
+  member  = "serviceAccount:service-${google_project.workload[each.value.project].number}@container-engine-robot.iam.gserviceaccount.com"
+
+  depends_on = [time_sleep.workload]
+}
+
+resource "google_tags_tag_key_iam_member" "service_agent" {
+  for_each = local.gke_project_tag_keys
+
+  tag_key = var.tag_keys[each.value.tag_key]
+  role    = "roles/resourcemanager.tagViewer"
+  member  = "serviceAccount:${google_project.workload[each.value.project].number}@cloudservices.gserviceaccount.com"
 
   depends_on = [time_sleep.workload]
 }
