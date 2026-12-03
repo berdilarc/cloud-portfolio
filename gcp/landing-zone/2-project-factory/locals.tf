@@ -13,7 +13,7 @@ locals {
 
       services   = ["artifactregistry.googleapis.com", "compute.googleapis.com", "container.googleapis.com", "iam.googleapis.com", "logging.googleapis.com"]
       subnets    = ["us-east1/dev-default"]
-      tag_values = []
+      tag_values = ["firewall/http-server"]
 
       automation_roles = {
         rw = [
