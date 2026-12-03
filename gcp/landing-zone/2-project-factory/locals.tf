@@ -17,9 +17,11 @@ locals {
 
       automation_roles = {
         rw = [
+          "roles/compute.viewer",
           "roles/container.clusterAdmin",
         ]
         ro = [
+          "roles/compute.viewer",
           "roles/container.clusterViewer",
         ]
       }
