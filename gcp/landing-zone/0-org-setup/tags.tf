@@ -1,4 +1,9 @@
 locals {
+  firewall_key_roles = {
+    "iac-pf-rw" = google_organization_iam_custom_role.stage["tag_key_iam_admin"].name
+    "iac-pf-ro" = google_organization_iam_custom_role.stage["tag_viewer"].name
+  }
+
   firewall_tag_roles = {
     "iac-networking-rw" = "roles/resourcemanager.tagUser"
     "iac-networking-ro" = "roles/resourcemanager.tagViewer"
@@ -15,6 +20,14 @@ resource "google_tags_tag_key" "firewall" {
   purpose_data = {
     organization = "auto"
   }
+}
+
+resource "google_tags_tag_key_iam_member" "firewall" {
+  for_each = local.firewall_key_roles
+
+  tag_key = google_tags_tag_key.firewall.id
+  role    = each.value
+  member  = google_service_account.stage[each.key].member
 }
 
 resource "google_tags_tag_value" "firewall_http_server" {
