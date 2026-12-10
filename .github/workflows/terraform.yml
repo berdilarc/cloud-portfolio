@@ -25,6 +25,11 @@ on:
         description: Project of the CI/CD accounts and the outputs and cicd-plans buckets, as its ID without the prefix.
         required: false
         default: prod-iac-core-0
+      destroy:
+        type: boolean
+        description: Plan and apply the destruction of every resource in the stage.
+        required: false
+        default: false
     secrets:
       domain:
         description: Domain of the organization and its groups, masked in logs and redacted in the plan summary.
@@ -35,6 +40,7 @@ permissions:
 
 env:
   CICD_PROJECT: ${{ vars.GCP_PREFIX }}-${{ inputs.cicd_project }}
+  DESTROY: ${{ inputs.destroy }}
   IAC_PROJECT_NUMBER: ${{ vars.GCP_IAC_PROJECT_NUMBER }}
   STAGE: ${{ inputs.stage }}
   TFVARS_FILES: ${{ inputs.tfvars_files }}
@@ -48,7 +54,7 @@ env:
 
 jobs:
   plan:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -60,7 +66,7 @@ jobs:
         shell: bash
         working-directory: ${{ inputs.working_directory }}
     env:
-      SERVICE_ACCOUNT: ${{ inputs.service_account_prefix }}-cicd-${{ github.event_name == 'push' && 'merge' || 'pr' }}@${{ vars.GCP_PREFIX }}-${{ inputs.cicd_project }}.iam.gserviceaccount.com
+      SERVICE_ACCOUNT: ${{ inputs.service_account_prefix }}-cicd-${{ github.event_name == 'pull_request' && 'pr' || 'merge' }}@${{ vars.GCP_PREFIX }}-${{ inputs.cicd_project }}.iam.gserviceaccount.com
     outputs:
       applyable: ${{ steps.summary.outputs.applyable }}
       plan_attempt: ${{ steps.upload.outputs.attempt }}
@@ -118,7 +124,12 @@ jobs:
         run: terraform init -input=false -lockfile=readonly -no-color
 
       - name: Terraform plan
-        run: terraform plan -input=false -lock=false -compact-warnings -no-color -out tfplan
+        run: |
+          options=(-input=false -lock=false -compact-warnings -no-color -out tfplan)
+          if [[ "$DESTROY" == "true" ]]; then
+            options+=(-destroy)
+          fi
+          terraform plan "${options[@]}"
 
       - name: Summarize plan
         id: summary
@@ -164,7 +175,7 @@ jobs:
       # gcloud storage cp reads the destination object first, which Object Creator doesn't allow.
       - name: Upload merge plan
         id: upload
-        if: github.event_name == 'push' && steps.summary.outputs.applyable == 'true'
+        if: github.event_name != 'pull_request' && steps.summary.outputs.applyable == 'true'
         run: |
           token=$(gcloud auth print-access-token)
           echo "::add-mask::${token}"
@@ -173,12 +184,12 @@ jobs:
             --header "Authorization: Bearer ${token}" \
             --header "Content-Type: application/octet-stream" \
             --data-binary @tfplan \
-            "https://storage.googleapis.com/upload/storage/v1/b/${CICD_PROJECT}-cicd-plans/o?uploadType=media&ifGenerationMatch=0&name=${STAGE}%2F${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT}.tfplan"
+            "https://storage.googleapis.com/upload/storage/v1/b/${CICD_PROJECT}-cicd-plans/o?uploadType=media&ifGenerationMatch=0&name=${STAGE}%2F${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tfplan"
           echo "attempt=${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
   apply:
     needs: plan
-    if: github.event_name == 'push' && needs.plan.outputs.applyable == 'true'
+    if: github.event_name != 'pull_request' && needs.plan.outputs.applyable == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -224,13 +235,18 @@ jobs:
           for file in $TFVARS_FILES; do
             gcloud storage cp "gs://${CICD_PROJECT}-outputs/tfvars/${file}.auto.tfvars.json" .
           done
-          gcloud storage cp "gs://${CICD_PROJECT}-cicd-plans/${STAGE}/${GITHUB_SHA}-${PLAN_ATTEMPT}.tfplan" merge.tfplan
+          gcloud storage cp "gs://${CICD_PROJECT}-cicd-plans/${STAGE}/${GITHUB_SHA}-${GITHUB_RUN_ID}-${PLAN_ATTEMPT}.tfplan" merge.tfplan
 
       - name: Terraform init
         run: terraform init -input=false -lockfile=readonly -no-color
 
       - name: Terraform plan
-        run: terraform plan -input=false -compact-warnings -no-color -out tfplan
+        run: |
+          options=(-input=false -compact-warnings -no-color -out tfplan)
+          if [[ "$DESTROY" == "true" ]]; then
+            options+=(-destroy)
+          fi
+          terraform plan "${options[@]}"
 
       - name: Compare with merge plan
         run: |
