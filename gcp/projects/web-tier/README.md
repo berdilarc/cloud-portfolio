@@ -51,3 +51,5 @@ Before the first apply there is no state, so plan against an empty local state a
 ## CI/CD
 
 Pull requests that change this directory get a plan, and merges to `main` apply it after approval in the `dev-web-0` environment. The caller workflow passes `cicd_project: prod-teams-iac-0`, so the workflow uses the CI/CD accounts and buckets of the automation project. See [CI/CD](../../landing-zone/README.md#cicd).
+
+To destroy the stack, run the [`project-web-tier`](../../../.github/workflows/project-web-tier.yml) workflow by hand on `main` with `destroy` ticked, and approve the apply in the `dev-web-0` environment. The project and its accounts stay, since [`2-project-factory`](../../landing-zone/2-project-factory/) manages them.
