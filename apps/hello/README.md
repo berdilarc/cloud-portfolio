@@ -47,6 +47,12 @@ kubectl get gateway hello --namespace hello
 curl http://<address>/
 ```
 
+## Undeployment
+
+The [`app-hello-undeploy`](../../.github/workflows/app-hello-undeploy.yml) workflow runs only when started by hand on `main`. Like the `deploy` job, it waits for approval in the `dev-gke-0` environment and signs in as the deploy account. It deletes everything in `k8s/`, namespace included, and waits until the deletion has finished.
+
+Undeploy the app before destroying the cluster. The GKE Gateway controller, not Terraform, creates the load balancer, its network endpoint groups, and its health checks, so a cluster destroyed first leaves them behind.
+
 ## Running locally
 
 ```sh
