@@ -42,3 +42,5 @@ Before the first apply there is no state, so plan against an empty local state a
 ## CI/CD
 
 Pull requests that change this directory get a plan, and merges to `main` apply it after approval in the `dev-gke-0` environment. The caller workflow passes `cicd_project: prod-teams-iac-0`, so the workflow uses the CI/CD accounts and buckets of the automation project. See [CI/CD](../../landing-zone/README.md#cicd).
+
+To destroy the stack, run the [`project-gke-app`](../../../.github/workflows/project-gke-app.yml) workflow by hand on `main` with `destroy` ticked, and approve the apply in the `dev-gke-0` environment. Undeploy the apps on the cluster first with [`app-hello-undeploy`](../../../apps/hello/README.md#undeployment): the GKE Gateway controller, not Terraform, owns their load balancers. The project and its accounts stay, since [`2-project-factory`](../../landing-zone/2-project-factory/) manages them.
